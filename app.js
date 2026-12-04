@@ -872,9 +872,11 @@ async function placeOrder(button) {
       const deliveryFee = Number(savedOrder.delivery_charge ?? 0);
 
       if (Number.isFinite(grandTotal) && Number.isFinite(deliveryFee)) {
+        const rewardDiscount = Number(savedOrder.reward_discount || 0);
         savedOrderSummary = {
-          subtotal: Math.max(0, grandTotal - deliveryFee),
+          subtotal: Math.max(0, grandTotal - deliveryFee + rewardDiscount),
           deliveryCharge: deliveryFee,
+          rewardDiscount,
           total: grandTotal
         };
       }
@@ -1002,7 +1004,7 @@ function shareDeliveryLocation(button) {
 document.getElementById("checkoutBtn")
   .addEventListener("click", startCheckout);
 
-function updateCheckoutRewardPreview() {
+function updateCheckoutRewardPreview(normalizeInput = false) {
   const pointsField = document.getElementById("checkoutRewardPoints");
   const discountEl = document.getElementById("checkoutRewardDiscount");
   const totalEl = document.getElementById("checkoutTotalAmount");
@@ -1012,7 +1014,7 @@ function updateCheckoutRewardPreview() {
   const maxPoints = Number(pointsField.max || 0);
   let points = Math.max(0, Math.floor(Number(pointsField.value || 0) / 100) * 100);
   points = Math.min(points, maxPoints);
-  pointsField.value = String(points);
+  if (normalizeInput) pointsField.value = String(points);
 
   const discount = (points / 100) * 10;
   const finalTotal = Math.max(0, getCartTotal(getCartEntries()) + 5 - discount);
@@ -1030,38 +1032,12 @@ function updateCheckoutRewardPreview() {
 }
 
 modal.addEventListener("input", e => {
-  if (e.target.id === "checkoutRewardPoints") updateCheckoutRewardPreview();
+  if (e.target.id === "checkoutRewardPoints") updateCheckoutRewardPreview(false);
 });
 
 modal.addEventListener("change", e => {
-  if (e.target.name === "checkoutPaymentMethod") {
-    const button = modal.querySelector("[data-place-order]");
-    if (button) {
-      button.textContent = e.target.value === "online"
-        ? "Continue to Secure Payment"
-        : "Place COD Order · " + money(getCartTotal(getCartEntries()) + 5);
-    }
-  }
-  if (e.target.id === "checkoutRewardPoints") updateCheckoutRewardPreview();
-});
-
-modal.addEventListener("click", e => {
-  const shareLocationButton = e.target.closest("[data-share-location]");
-  if (shareLocationButton) {
-    shareDeliveryLocation(shareLocationButton);
-    return;
-  }
-
-  if (e.target.closest("[data-modal-close]")) {
-    closeModal();
-    return;
-  }
-
-  const button = e.target.closest("[data-place-order]");
-
-  if (button) {
-    placeOrder(button);
-  }
+  if (e.target.name === "checkoutPaymentMethod") updateCheckoutRewardPreview(false);
+  if (e.target.id === "checkoutRewardPoints") updateCheckoutRewardPreview(true);
 });
 
 // ---------------- KEYBOARD ----------------
