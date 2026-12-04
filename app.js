@@ -317,7 +317,7 @@ function renderCart() {
     : '<div class="cart-empty">Your cart is waiting for a few favourites.</div>';
 
   const cartSubtotal = getCartTotal(entries);
-  const cartDeliveryCharge = entries.length ? 5 : 0;
+  const cartDeliveryCharge = 0;
 
   document.getElementById("subtotal").textContent =
     money(cartSubtotal);
@@ -537,7 +537,7 @@ async function startCheckout() {
   }
 
   const subtotal = getCartTotal(entries);
-  const deliveryCharge = 5;
+  const deliveryCharge = 0;
   const total = subtotal + deliveryCharge;
 
   const summary = entries.map(([id, quantity]) => {
@@ -579,7 +579,7 @@ async function startCheckout() {
 
       <div class="checkout-item">
         <span>Delivery Charge</span>
-        <strong>${money(deliveryCharge)}</strong>
+        <strong>FREE</strong>
       </div>
 
       <div class="checkout-total">
@@ -590,7 +590,7 @@ async function startCheckout() {
 
     <div class="checkout-section">
       <h3>Delivery Address</h3>
-      <p><strong>Delivery is available only within Lakhimpur Kheri city, across its areas · ₹5 per order.</strong></p>
+      <p><strong>Delivery is available only within Lakhimpur Kheri city, across its areas · Free delivery.</strong></p>
 
       <p>
         <strong>${escapeHTML(profile.full_name)}</strong><br>
