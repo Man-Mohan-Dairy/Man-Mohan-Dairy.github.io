@@ -1253,7 +1253,10 @@ function renderOrders() {
               )}
             </td>
 
-            <td>${money(order.total_amount)}</td>
+            <td>
+              <strong>${money(order.total_amount)}</strong>
+              ${Number(order.reward_discount || 0) > 0 ? '<div class="analytics-note">Rewards −' + money(order.reward_discount) + '</div>' : ""}
+            </td>
             <td>${formatDate(order.created_at)}</td>
 
             <td>
@@ -1440,7 +1443,8 @@ function viewOrder(id) {
   const items = getOrderItems(order.id);
   const deliveryCharge = Number(order.delivery_charge || 0);
   const orderTotal = Number(order.total_amount || 0);
-  const itemsSubtotal = Math.max(0, orderTotal - deliveryCharge);
+  const rewardDiscount = Number(order.reward_discount || 0);
+  const itemsSubtotal = Math.max(0, orderTotal - deliveryCharge + rewardDiscount);
 
   $("orderModalTitle").textContent = "Order #" + order.id;
 
@@ -1531,6 +1535,7 @@ function viewOrder(id) {
       <h3>Payment Summary</h3>
       <p><strong>Items Subtotal:</strong> ${money(itemsSubtotal)}</p>
       <p><strong>Delivery Charge:</strong> ${money(deliveryCharge)}</p>
+      ${rewardDiscount > 0 ? '<p><strong>Reward Points Discount:</strong> −' + money(rewardDiscount) + '</p>' : ""}
       <h3>Grand Total: ${money(orderTotal)}</h3>
 
       <p class="analytics-note">
