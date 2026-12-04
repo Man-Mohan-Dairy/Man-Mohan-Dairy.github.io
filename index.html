@@ -49,6 +49,31 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css?v=11">
+  <style id="MMDAUTHGATE">html{visibility:hidden}</style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function () {
+      const AUTH_URL = "https://cscjphfjksvskdvcwrmk.supabase.co";
+      const AUTH_KEY = "sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+      const gate = window.supabase.createClient(AUTH_URL, AUTH_KEY);
+
+      gate.auth.getSession().then(({ data, error }) => {
+        if (error || !data.session) {
+          window.location.replace("account.html");
+          return;
+        }
+        document.documentElement.style.visibility = "visible";
+      }).catch(() => {
+        window.location.replace("account.html");
+      });
+
+      gate.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_OUT") {
+          window.location.replace("account.html");
+        }
+      });
+    })();
+  </script>
 
   <style>
     .account-nav{
@@ -394,7 +419,6 @@
     });
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js?v=5"></script>
 
 </body>
