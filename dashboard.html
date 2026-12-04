@@ -449,21 +449,14 @@ footer{color:#87948b;padding:30px 15px}
     <button class="shortcut-card" type="button" data-dashboard-panel="trackingSection"><span class="shortcut-icon">⌖</span><span><strong>Live Order Tracking</strong><small>Delivery progress updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="historySection"><span class="shortcut-icon">▧</span><span><strong>Order History & Invoice</strong><small>Past orders & receipts</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="subscriptionsSection"><span class="shortcut-icon">◷</span><span><strong>Subscriptions</strong><small>Manage daily deliveries</small></span><span class="shortcut-arrow">›</span></button>
-    <button class="shortcut-card" type="button" data-dashboard-panel="rewardsSection"><span class="shortcut-icon">★</span><span><strong>Rewards Wallet</strong><small>Points balance & earning history</small></span><span class="shortcut-arrow">›</span></button>
+    <button class="shortcut-card rewards-coming-soon" type="button" disabled aria-label="Rewards Wallet — Coming Soon"><span class="shortcut-icon">★</span><span><strong>Rewards Wallet</strong><small>Coming Soon</small></span><span class="shortcut-arrow">🔒</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="notificationsSection" id="notificationBell"><span class="shortcut-icon">♢</span><span><strong>Notifications</strong><small><span id="headerUnreadCount">0</span> unread updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="supportSection"><span class="shortcut-icon">✉</span><span><strong>Customer Support</strong><small>Help with orders & delivery</small></span><span class="shortcut-arrow">›</span></button>
   </nav>
 
-  <section class="card dashboard-section" id="rewardsSection" hidden>
-    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY REWARDS</span><h2>My Rewards Wallet</h2><p>Earn 10 points for every ₹100 spent on eligible paid and delivered orders. 100 points = ₹5 off.</p></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0">
-      <div style="padding:18px;border:1px solid #e1e9e2;border-radius:13px;background:#f7faf7"><span class="muted">Available points</span><div id="rewardPointsBalance" style="font-size:32px;font-weight:800;color:#174b35;margin-top:5px">—</div></div>
-      <div style="padding:18px;border:1px solid #e1e9e2;border-radius:13px;background:#f7faf7"><span class="muted">Reward value</span><div id="rewardRupeeValue" style="font-size:32px;font-weight:800;color:#174b35;margin-top:5px">—</div></div>
-    </div>
-    <p id="rewardWalletMessage" class="muted" aria-live="polite">Loading your rewards…</p>
-    <h3 style="color:#174b35;margin:22px 0 10px">Points History</h3>
-    <div id="rewardTransactions"><p class="empty">Loading reward history…</p></div>
-    <p class="invoice-note">Points are credited only after an order is marked Delivered and its payment is marked Paid. Each eligible order earns points once. Redeem 100 points for ₹5 off at checkout.</p>
+  <section class="card dashboard-section rewards-coming-soon-panel" id="rewardsComingSoonSection" hidden>
+    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY</span><h2>Rewards Wallet</h2><p>Coming Soon</p></div>
+    <p class="muted">Our Rewards Wallet is being prepared. It will be available in a future update.</p>
   </section>
 
   <section class="card dashboard-section" id="profileSection" hidden>
@@ -2081,7 +2074,7 @@ function printOrderInvoice(orderId) {
 }
 
 /* CUSTOMER DASHBOARD: each menu option opens as its own page view */
-const dashboardPanelIds = ["rewardsSection","profileSection","notificationsSection","supportSection","subscriptionsSection","ordersSection","trackingSection","historySection"];
+const dashboardPanelIds = ["profileSection","notificationsSection","supportSection","subscriptionsSection","ordersSection","trackingSection","historySection"];
 function openDashboardPanel(panelId) {
   if (!dashboardPanelIds.includes(panelId) || !el(panelId)) return;
   window.location.href = "dashboard.html?section=" + encodeURIComponent(panelId);
