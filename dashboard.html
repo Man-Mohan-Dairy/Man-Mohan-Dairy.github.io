@@ -421,6 +421,41 @@ footer{color:#87948b;padding:30px 15px}
  .shortcut-card small{font-size:11px}
 }
 
+
+/* Premium dashboard experience */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+body{font-family:"DM Sans",sans-serif!important;background:radial-gradient(circle at 90% 8%,#eaf0e3 0,transparent 26%),#f6f8f4!important;color:#203328}
+body>header{background:linear-gradient(110deg,#103a29,#1b6042)!important;padding:22px clamp(18px,5vw,64px)!important;box-shadow:0 10px 28px #103a2918}
+body>header h1{font:700 23px "Playfair Display",serif!important;letter-spacing:.01em}
+.wrap{max-width:1120px!important;margin:34px auto!important;padding:0 22px!important}
+.welcome{padding:8px 2px 10px}
+.welcome h2{font:700 31px "Playfair Display",serif!important;color:#103a29}
+.card,.dashboard-section{border:1px solid #e5ebe4!important;border-radius:18px!important;box-shadow:0 9px 28px #173b2609!important}
+.dashboard-shortcuts{gap:13px!important}
+.shortcut-card{border:1px solid #e4ebe3!important;border-radius:15px!important;background:linear-gradient(145deg,#fff,#fbfcf9)!important;box-shadow:0 5px 16px #173b2608!important;transition:transform .18s,box-shadow .18s,border-color .18s}
+.shortcut-card:hover{transform:translateY(-3px);box-shadow:0 12px 25px #173b2612!important;border-color:#bfd0be!important}
+.shortcut-card.selected{background:#eef5eb!important;border-color:#8eaa8c!important;box-shadow:0 0 0 3px #174b350d!important}
+.shortcut-icon{background:#edf3e8!important;color:#174b35!important;border-radius:12px!important}
+.shortcut-card strong{color:#1b3326}
+.shortcut-card small{color:#78867d}
+.section-heading{border-bottom:1px solid #edf0eb;padding-bottom:15px;margin-bottom:20px}
+.section-heading h2,.dashboard-section>.notification-toolbar h2{font:700 24px "Playfair Display",serif!important;color:#103a29!important}
+label{color:#34483b}
+input,textarea,select{border:1px solid #dce5dc!important;border-radius:10px!important;background:#fcfdfb!important;font:14px "DM Sans",sans-serif!important;padding:13px!important}
+input:focus,textarea:focus,select:focus{outline:0;border-color:#6d9577!important;box-shadow:0 0 0 4px #174b3510}
+button{border-radius:10px!important;font:700 13px "DM Sans",sans-serif!important;transition:.18s}
+button:not(.secondary):not(.danger){box-shadow:0 5px 14px #174b3518}
+button:hover{transform:translateY(-1px)}
+button.secondary{background:#edf3e9!important;color:#174b35!important}
+.order,.notice,.tracking-update,.invoice-note{border:1px solid #e5ebe4!important;border-radius:12px!important;background:#fbfcf9!important}
+.status,.notification-count,.pill{border-radius:30px!important}
+table{border-collapse:separate!important;border-spacing:0!important;width:100%}
+th{background:#f0f4ed!important;color:#435849!important;font-size:12px!important;letter-spacing:.02em}
+td{background:#fff}
+th:first-child{border-radius:9px 0 0 9px}th:last-child{border-radius:0 9px 9px 0}
+footer{color:#849087!important}
+@media(max-width:600px){.wrap{margin:22px auto!important;padding:0 14px!important}.welcome h2{font-size:27px!important}.dashboard-shortcuts{grid-template-columns:1fr!important}.card{padding:17px!important}}
+
 </style>
 </head>
 
