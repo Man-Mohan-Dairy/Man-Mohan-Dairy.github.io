@@ -966,6 +966,32 @@ function shareDeliveryLocation(button) {
   );
 }
 
+// ---------------- CHECKOUT MODAL ACTIONS ----------------
+
+// The checkout modal is rebuilt with innerHTML, so use delegated clicks
+// on the persistent modal element for its dynamically-created buttons.
+modal.addEventListener("click", event => {
+  const placeButton = event.target.closest("[data-place-order]");
+  if (placeButton) {
+    event.preventDefault();
+    placeOrder(placeButton);
+    return;
+  }
+
+  const locationButton = event.target.closest("[data-share-location]");
+  if (locationButton) {
+    event.preventDefault();
+    shareDeliveryLocation(locationButton);
+    return;
+  }
+
+  const closeButton = event.target.closest("[data-modal-close]");
+  if (closeButton) {
+    event.preventDefault();
+    closeModal();
+  }
+});
+
 // ---------------- CHECKOUT EVENTS ----------------
 
 document.getElementById("checkoutBtn")
