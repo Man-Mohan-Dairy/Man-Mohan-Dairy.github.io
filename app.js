@@ -322,7 +322,7 @@ function renderCart() {
   document.getElementById("subtotal").textContent =
     money(cartSubtotal);
   document.getElementById("cartDeliveryCharge").textContent =
-    money(cartDeliveryCharge);
+    cartDeliveryCharge === 0 ? "FREE" : money(cartDeliveryCharge);
   document.getElementById("cartGrandTotal").textContent =
     money(cartSubtotal + cartDeliveryCharge);
 }
@@ -874,7 +874,7 @@ async function placeOrder(button) {
           </div>
           <div class="checkout-item">
             <span>Delivery Charge</span>
-            <strong>${money(savedOrderSummary.deliveryCharge)}</strong>
+            <strong>${savedOrderSummary.deliveryCharge === 0 ? "FREE" : money(savedOrderSummary.deliveryCharge)}</strong>
           </div>
           <div class="checkout-item">
             <span>Reward Discount</span>
