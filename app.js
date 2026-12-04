@@ -549,7 +549,7 @@ async function startCheckout() {
   const availableRewardPoints = rewardWalletError ? 0 : Number(rewardWallet?.points_balance || 0);
   const maxRedeemablePoints = Math.min(
     Math.floor(availableRewardPoints / 100) * 100,
-    Math.floor(subtotal / 10) * 100
+    Math.floor(subtotal / 5) * 100
   );
 
   const summary = entries.map(([id, quantity]) => {
@@ -607,11 +607,11 @@ async function startCheckout() {
 
     <div class="checkout-section">
       <h3>Use Reward Points</h3>
-      <p>You have <strong>${availableRewardPoints.toLocaleString("en-IN")} points</strong>. Every 100 points gives ₹10 off your items subtotal.</p>
+      <p>You have <strong>${availableRewardPoints.toLocaleString("en-IN")} points</strong>. Every 100 points gives ₹5 off your items subtotal.</p>
       ${rewardWalletError ? `<small>Wallet balance could not be loaded. You can continue without using points.</small>` : ""}
       <label for="checkoutRewardPoints">Points to redeem</label>
       <input id="checkoutRewardPoints" type="number" inputmode="numeric" min="0" max="${maxRedeemablePoints}" step="100" value="0" ${maxRedeemablePoints < 100 ? "disabled" : ""} style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;margin-top:8px">
-      <small>${maxRedeemablePoints >= 100 ? `You can use up to ${maxRedeemablePoints.toLocaleString("en-IN")} points on this order.` : "You need at least 100 points and ₹10 items subtotal to redeem."}</small>
+      <small>${maxRedeemablePoints >= 100 ? `You can use up to ${maxRedeemablePoints.toLocaleString("en-IN")} points on this order.` : "You need at least 100 points and ₹5 items subtotal to redeem."}</small>
       <p id="checkoutRewardMessage" role="status" aria-live="polite"></p>
     </div>
 
@@ -1016,7 +1016,7 @@ function updateCheckoutRewardPreview(normalizeInput = false) {
   points = Math.min(points, maxPoints);
   if (normalizeInput) pointsField.value = String(points);
 
-  const discount = (points / 100) * 10;
+  const discount = (points / 100) * 5;
   const finalTotal = Math.max(0, getCartTotal(getCartEntries()) + 5 - discount);
   discountEl.textContent = "-" + money(discount);
   totalEl.textContent = money(finalTotal);
