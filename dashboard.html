@@ -444,6 +444,7 @@ footer{color:#87948b;padding:30px 15px}
   <div id="pageMessage"></div>
 
   <nav class="dashboard-shortcuts" aria-label="My account menu">
+    <button class="shortcut-card" type="button" data-dashboard-panel="rewardsSection"><span class="shortcut-icon">★</span><span><strong>Rewards Wallet</strong><small>Points balance & earning history</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="profileSection"><span class="shortcut-icon">♙</span><span><strong>My Profile</strong><small>Personal & delivery details</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="ordersSection"><span class="shortcut-icon">▤</span><span><strong>My Orders</strong><small>Recent orders & payment</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="trackingSection"><span class="shortcut-icon">⌖</span><span><strong>Live Order Tracking</strong><small>Delivery progress updates</small></span><span class="shortcut-arrow">›</span></button>
@@ -452,6 +453,18 @@ footer{color:#87948b;padding:30px 15px}
     <button class="shortcut-card" type="button" data-dashboard-panel="notificationsSection" id="notificationBell"><span class="shortcut-icon">♢</span><span><strong>Notifications</strong><small><span id="headerUnreadCount">0</span> unread updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="supportSection"><span class="shortcut-icon">✉</span><span><strong>Customer Support</strong><small>Help with orders & delivery</small></span><span class="shortcut-arrow">›</span></button>
   </nav>
+
+  <section class="card dashboard-section" id="rewardsSection" hidden>
+    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY REWARDS</span><h2>My Rewards Wallet</h2><p>Earn 10 points for every ₹100 spent on eligible paid and delivered orders. 100 points = ₹10 off.</p></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0">
+      <div style="padding:18px;border:1px solid #e1e9e2;border-radius:13px;background:#f7faf7"><span class="muted">Available points</span><div id="rewardPointsBalance" style="font-size:32px;font-weight:800;color:#174b35;margin-top:5px">—</div></div>
+      <div style="padding:18px;border:1px solid #e1e9e2;border-radius:13px;background:#f7faf7"><span class="muted">Reward value</span><div id="rewardRupeeValue" style="font-size:32px;font-weight:800;color:#174b35;margin-top:5px">—</div></div>
+    </div>
+    <p id="rewardWalletMessage" class="muted" aria-live="polite">Loading your rewards…</p>
+    <h3 style="color:#174b35;margin:22px 0 10px">Points History</h3>
+    <div id="rewardTransactions"><p class="empty">Loading reward history…</p></div>
+    <p class="invoice-note">Points are credited only after an order is marked Delivered and its payment is marked Paid. Points are calculated on the order total; each eligible order earns points once. Redemption will be enabled separately.</p>
+  </section>
 
   <section class="card dashboard-section" id="profileSection" hidden>
       <div class="section-heading profile-section-heading"><span class="section-kicker">ACCOUNT</span><h2>My Profile</h2><p>Manage your contact and delivery address.</p></div>
@@ -649,6 +662,48 @@ function formatDate(value) {
   return Number.isNaN(date.getTime())
     ? "—"
     : date.toLocaleString("en-IN");
+}
+
+/* REWARD WALLET */
+async function loadRewardWallet() {
+  const balanceEl = el("rewardPointsBalance");
+  const valueEl = el("rewardRupeeValue");
+  const messageEl = el("rewardWalletMessage");
+  const historyEl = el("rewardTransactions");
+  if (!balanceEl || !valueEl || !messageEl || !historyEl) return;
+
+  messageEl.textContent = "Loading your rewards…";
+  const [walletResult, transactionsResult] = await Promise.all([
+    db.from("customer_reward_wallets").select("points_balance").eq("user_id", currentUser.id).maybeSingle(),
+    db.from("customer_reward_transactions").select("order_id,points,description,created_at").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(50)
+  ]);
+
+  if (walletResult.error || transactionsResult.error) {
+    const error = walletResult.error || transactionsResult.error;
+    messageEl.textContent = "Rewards are temporarily unavailable. Please try again later.";
+    historyEl.innerHTML = '<p class="empty">Reward history could not be loaded.</p>';
+    console.error("Reward wallet error:", error);
+    return;
+  }
+
+  const points = Number(walletResult.data?.points_balance || 0);
+  balanceEl.textContent = points.toLocaleString("en-IN") + " pts";
+  valueEl.textContent = money(points / 10);
+  messageEl.textContent = points >= 100
+    ? "You have enough points to qualify for a ₹" + (Math.floor(points / 100) * 10) + " reward. Redemption will be available soon."
+    : "Earn 10 points for every ₹100 on eligible paid and delivered orders.";
+
+  const rows = transactionsResult.data || [];
+  if (!rows.length) {
+    historyEl.innerHTML = '<p class="empty">No reward points earned yet. Complete a paid order to get started.</p>';
+    return;
+  }
+  historyEl.innerHTML = rows.map(item => `
+    <div class="order" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div><strong>${escapeHTML(item.description || "Order reward")}</strong><div class="muted">Order #${escapeHTML(item.order_id)} · ${escapeHTML(formatDate(item.created_at))}</div></div>
+      <strong style="color:#174b35;white-space:nowrap">+${Number(item.points).toLocaleString("en-IN")} pts</strong>
+    </div>
+  `).join("");
 }
 
 /* LOGIN */
@@ -2004,7 +2059,7 @@ function printOrderInvoice(orderId) {
 }
 
 /* CUSTOMER DASHBOARD: each menu option opens as its own page view */
-const dashboardPanelIds = ["profileSection","notificationsSection","supportSection","subscriptionsSection","ordersSection","trackingSection","historySection"];
+const dashboardPanelIds = ["rewardsSection","profileSection","notificationsSection","supportSection","subscriptionsSection","ordersSection","trackingSection","historySection"];
 function openDashboardPanel(panelId) {
   if (!dashboardPanelIds.includes(panelId) || !el(panelId)) return;
   window.location.href = "dashboard.html?section=" + encodeURIComponent(panelId);
@@ -2129,6 +2184,7 @@ async function initDashboard() {
     loadProfile(),
     loadNotifications(),
     loadOrders(),
+    loadRewardWallet(),
     syncPushSettings()
   ]);
 
