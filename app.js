@@ -601,17 +601,17 @@ async function startCheckout() {
 
       <div class="checkout-total">
         <strong>Total to Pay</strong>
-        <strong id="checkoutTotalAmount">\${money(total)}</strong>
+        <strong id="checkoutTotalAmount">${money(total)}</strong>
       </div>
     </div>
 
     <div class="checkout-section">
       <h3>Use Reward Points</h3>
-      <p>You have <strong>\${availableRewardPoints.toLocaleString("en-IN")} points</strong>. Every 100 points gives ₹10 off your items subtotal.</p>
-      \${rewardWalletError ? \`<small>Wallet balance could not be loaded. You can continue without using points.</small>\` : ""}
+      <p>You have <strong>${availableRewardPoints.toLocaleString("en-IN")} points</strong>. Every 100 points gives ₹10 off your items subtotal.</p>
+      ${rewardWalletError ? \`<small>Wallet balance could not be loaded. You can continue without using points.</small>\` : ""}
       <label for="checkoutRewardPoints">Points to redeem</label>
-      <input id="checkoutRewardPoints" type="number" inputmode="numeric" min="0" max="\${maxRedeemablePoints}" step="100" value="0" \${maxRedeemablePoints < 100 ? "disabled" : ""} style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;margin-top:8px">
-      <small>\${maxRedeemablePoints >= 100 ? \`You can use up to \${maxRedeemablePoints.toLocaleString("en-IN")} points on this order.\` : "You need at least 100 points and ₹10 items subtotal to redeem."}</small>
+      <input id="checkoutRewardPoints" type="number" inputmode="numeric" min="0" max="${maxRedeemablePoints}" step="100" value="0" ${maxRedeemablePoints < 100 ? "disabled" : ""} style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;margin-top:8px">
+      <small>${maxRedeemablePoints >= 100 ? \`You can use up to ${maxRedeemablePoints.toLocaleString("en-IN")} points on this order.\` : "You need at least 100 points and ₹10 items subtotal to redeem."}</small>
       <p id="checkoutRewardMessage" role="status" aria-live="polite"></p>
     </div>
 
@@ -839,7 +839,7 @@ async function placeOrder(button) {
     }
     // Server-side RPC validates the order and atomically redeems wallet points.
     const rewardPointsField = document.getElementById("checkoutRewardPoints");
-    const rewardPointsToRedeem = Math.max(0, Number(rewardPointsField?.value || 0));
+    const rewardPointsToRedeem = Math.max(0, Math.floor(Number(rewardPointsField?.value || 0) / 100) * 100);
     if (selectedMethod === "online" && rewardPointsToRedeem > 0) {
       throw new Error("Reward redemption is currently available with Cash on Delivery only.");
     }
@@ -907,11 +907,11 @@ async function placeOrder(button) {
           </div>
           <div class="checkout-item">
             <span>Delivery Charge</span>
-            <strong>\${money(savedOrderSummary.deliveryCharge)}</strong>
+            <strong>${money(savedOrderSummary.deliveryCharge)}</strong>
           </div>
           <div class="checkout-item">
             <span>Reward Discount</span>
-            <strong>-\${money(Number(savedOrder.reward_discount || 0))}</strong>
+            <strong>-${money(Number(savedOrder.reward_discount || 0))}</strong>
           </div>
           <div class="checkout-total">
             <strong>Total to Pay on Delivery</strong>
