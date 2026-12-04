@@ -1186,7 +1186,7 @@ async function loadOrders() {
       <tr>
         <td>#${escapeHTML(order.id)}</td>
         <td>${formatDate(order.created_at)}</td>
-        <td><div>${money(order.total_amount)}</div><small class="muted">Delivery: FREE</small></td>
+        <td><div>${money(order.total_amount)}</div><small class="muted">Delivery: ${Number(order.delivery_charge || 0) === 0 ? "FREE" : money(order.delivery_charge)}</small></td>
         <td><span class="status">${escapeHTML(order.status || "Pending")}</span></td>
         <td>${escapeHTML(String(order.payment_method || "COD").toUpperCase() === "COD" ? "Cash on Delivery" : (order.payment_method || "Other"))}</td>
         <td><span class="status">${escapeHTML(String(order.payment_status || "Pending").toLowerCase() === "paid" ? "Collected" : "Pending")}</span></td>
@@ -1701,7 +1701,7 @@ async function loadOrderHistory(orders) {
         </p>
 
         <p>Items Subtotal: <strong>${money(Number(order.total_amount||0)-Number(order.delivery_charge||0))}</strong></p>
-        <p>Delivery Charge: <strong>FREE</strong></p>
+        <p>Delivery Charge: <strong>${Number(order.delivery_charge || 0) === 0 ? "FREE" : money(order.delivery_charge)}</strong></p>
         <p>Grand Total: <strong>${money(order.total_amount)}</strong></p>
         <p>Payment: <strong>${escapeHTML(String(order.payment_method || "COD").toUpperCase() === "COD" ? "Cash on Delivery" : (order.payment_method || "Other"))}</strong></p>
         <p>Payment Status: <span class="status">${escapeHTML(String(order.payment_status || "Pending").toLowerCase() === "paid" ? "Collected" : "Pending")}</span></p>
@@ -1808,7 +1808,7 @@ function viewOrderDetails(orderId) {
         <span class="status">${escapeHTML(order.status || "Pending")}</span>
       </p>
       <p><b>Items Subtotal:</b> ${money(Number(order.total_amount||0)-Number(order.delivery_charge||0))}</p>
-      <p><b>Delivery Charge:</b> FREE</p>
+      <p><b>Delivery Charge:</b> ${Number(order.delivery_charge || 0) === 0 ? "FREE" : money(order.delivery_charge)}</p>
       <p><b>Grand Total:</b> ${money(order.total_amount)}</p>
       <p><b>Payment Method:</b> ${escapeHTML(String(order.payment_method || "COD").toUpperCase() === "COD" ? "Cash on Delivery" : (order.payment_method || "Other"))}</p>
       <p><b>Payment Status:</b> ${escapeHTML(String(order.payment_status || "Pending").toLowerCase() === "paid" ? "Collected" : "Pending")}</p>
@@ -2051,7 +2051,7 @@ function printOrderInvoice(orderId) {
 
       <div class="total">
         <div style="font-size:14px;color:#536258;margin-bottom:8px;">Items Subtotal: ${money(Number(order.total_amount||0)-Number(order.delivery_charge||0))}</div>
-        <div style="font-size:14px;color:#536258;margin-bottom:8px;">Delivery Charge: FREE</div>
+        <div style="font-size:14px;color:#536258;margin-bottom:8px;">Delivery Charge: ${Number(order.delivery_charge || 0) === 0 ? "FREE" : money(order.delivery_charge)}</div>
         <b>Grand Total: ${money(order.total_amount)}</b>
       </div>
 
