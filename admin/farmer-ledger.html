@@ -1,0 +1,807 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farmer Ledger | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f4;color:#20352a;font-family:Arial,sans-serif}
+header{background:#174b35;color:white;padding:20px}
+header h2{margin:0 0 6px}
+header a{color:white;text-decoration:none;font-size:14px}
+main{max-width:1150px;margin:24px auto;padding:0 14px}
+.panel,.stat{background:white;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 9px #0000000a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.stat small{color:#66776c}
+.stat h2{margin:9px 0 0;color:#174b35;font-size:21px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select,button{width:100%;padding:11px;border:1px solid #ccd8cf;border-radius:7px;font-size:14px}
+button{background:#174b35;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e6eee8;color:#174b35}
+button:disabled{opacity:.6;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions button{width:auto;min-width:130px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:12px;border-bottom:1px solid #e5ece6;text-align:left;font-size:14px}
+th{background:#f0f5f1}
+.notice{padding:12px;border-radius:7px;margin-bottom:14px;display:none;overflow-wrap:anywhere}
+.notice.error{background:#ffe9e7;color:#8c2119}
+.notice.success{background:#e5f5e9;color:#176335}
+.empty{text-align:center;padding:22px;color:#6b786f}
+.muted{font-size:13px;color:#6b786f}
+.positive{color:#176335!important}
+.negative{color:#a12b23!important}
+.daily-summary td{
+  background:#f0f5f1;
+  font-weight:bold;
+  color:#174b35;
+  border-top:1px solid #ccd8cf;
+}
+#loginBox{max-width:420px;margin:60px auto}
+@media(max-width:500px){
+ header{padding:16px}
+ .panel{padding:13px}
+ .actions button{width:100%}
+}
+@media print{
+ body{background:white}
+ header,.filters,.actions,#loginBox,.no-print{display:none!important}
+ main{max-width:none;margin:0;padding:0}
+ .panel,.stat{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+ .stats{grid-template-columns:repeat(5,1fr)}
+ table{min-width:0}
+ th,td{font-size:10px;padding:6px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>Farmer Ledger</h2>
+  <div>Man Mohan Dairy · Admin Panel</div>
+  <p><a href="index.html">← Back to Admin Dashboard</a></p>
+</header>
+
+<main>
+
+<section id="loginBox" class="panel" style="display:none">
+  <h3>Admin Login</h3>
+  <p id="loginMessage">Please login with your admin account.</p>
+  <input id="email" type="email" placeholder="Admin email">
+  <br><br>
+  <input id="password" type="password" placeholder="Password">
+  <br><br>
+  <button id="loginButton" onclick="login()">Login</button>
+</section>
+
+<section id="ledgerApp" style="display:none">
+
+  <div id="notice" class="notice"></div>
+
+  <div class="panel filters">
+    <h3>Select Farmer & Date Range</h3>
+
+    <div class="grid">
+      <div>
+        <label for="farmerSelect">Select Farmer</label>
+        <select id="farmerSelect">
+          <option value="">Loading farmers...</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="fromDate">From Date</label>
+        <input type="date" id="fromDate">
+      </div>
+
+      <div>
+        <label for="toDate">To Date</label>
+        <input type="date" id="toDate">
+      </div>
+    </div>
+
+    <br>
+
+    <div class="actions">
+      <button id="viewButton" onclick="loadLedger()">View Ledger</button>
+      <button class="secondary" type="button" onclick="setThisMonth()">This Month</button>
+      <button class="secondary" type="button" onclick="setCurrentFinancialYear()">Current Financial Year</button>
+      <button class="secondary" id="syncPaymentsButton" type="button" onclick="syncFarmerPayments()">Sync Latest Payments</button>
+      <button class="secondary" onclick="resetDates()">All Dates</button>
+      <button class="secondary" onclick="exportLedgerCSV()">Export CSV</button>
+      <button class="secondary" onclick="window.print()">Print Ledger</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 id="farmerTitle">Farmer Account</h3>
+    <p class="muted" id="ledgerPeriod">Select a farmer to view account.</p>
+
+    <div class="stats">
+      <div class="stat">
+        <small>Opening Balance</small>
+        <h2 id="openingBalance">₹0.00</h2>
+      </div>
+
+      <div class="stat">
+        <small>Milk Quantity</small>
+        <h2 id="totalLitres">0 L</h2>
+      </div>
+
+      <div class="stat">
+        <small>Milk Value</small>
+        <h2 id="totalMilk">₹0.00</h2>
+      </div>
+
+      <div class="stat">
+        <small>Total Paid</small>
+        <h2 id="totalPaid">₹0.00</h2>
+      </div>
+
+      <div class="stat">
+        <small>Closing Balance</small>
+        <h2 id="balance">₹0.00</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Account Statement</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Particulars</th>
+            <th>Milk (L)</th>
+            <th>Milk Value</th>
+            <th>Payment</th>
+            <th>Running Balance</th>
+          </tr>
+        </thead>
+
+        <tbody id="ledgerRows">
+          <tr>
+            <td colspan="6" class="empty">Select a farmer to view ledger.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted" id="recordCount"></p>
+  </div>
+
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let suppliers = [];
+let collections = [];
+let payments = [];
+let currentFarmer = null;
+let currentLedgerRows = [];
+let currentOpeningBalance = 0;
+let currentClosingBalance = 0;
+
+const $ = id => document.getElementById(id);
+
+const money = value =>
+  "₹" + Number(value || 0).toFixed(2);
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g,char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function showNotice(message,type="success") {
+  $("notice").textContent = message;
+  $("notice").className = "notice " + type;
+  $("notice").style.display = "block";
+}
+
+function hideNotice() {
+  $("notice").style.display = "none";
+}
+
+async function fetchAll(table,columns,orderColumn="id") {
+  const pageSize = 1000;
+  let allRows = [];
+  let start = 0;
+
+  while(true) {
+    let query = db.from(table).select(columns);
+
+    if(orderColumn) {
+      query = query.order(orderColumn,{ascending:true});
+    }
+
+    const {data,error} = await query.range(
+      start,
+      start + pageSize - 1
+    );
+
+    if(error) throw error;
+
+    const rows = data || [];
+    allRows = allRows.concat(rows);
+
+    if(rows.length < pageSize) break;
+
+    start += pageSize;
+  }
+
+  return allRows;
+}
+
+async function fetchFarmerRows(table,columns,farmerId) {
+  const pageSize = 1000;
+  let allRows = [];
+  let start = 0;
+
+  while(true) {
+    const {data,error} = await db
+      .from(table)
+      .select(columns)
+      .eq("farmer_id",farmerId)
+      .order("id",{ascending:true})
+      .range(start,start + pageSize - 1);
+
+    if(error) throw error;
+
+    const rows = data || [];
+    allRows = allRows.concat(rows);
+
+    if(rows.length < pageSize) break;
+    start += pageSize;
+  }
+
+  return allRows;
+}
+
+async function checkAdmin() {
+  const {data:{session},error:sessionError} =
+    await db.auth.getSession();
+
+  if(sessionError) throw sessionError;
+
+  if(!session) {
+    $("loginBox").style.display = "block";
+    return false;
+  }
+
+  const {data:admin,error} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",session.user.id)
+    .maybeSingle();
+
+  if(error || !admin) {
+    await db.auth.signOut();
+    $("loginBox").style.display = "block";
+
+    $("loginMessage").textContent = error
+      ? "Admin verification failed: " + error.message
+      : "This account does not have admin access.";
+
+    return false;
+  }
+
+  return true;
+}
+
+async function initialise() {
+  if(!await checkAdmin()) return;
+
+  $("loginBox").style.display = "none";
+  $("ledgerApp").style.display = "block";
+
+  try {
+    suppliers = await fetchAll(
+      "suppliers",
+      "id,name,is_active",
+      "name"
+    );
+
+    $("farmerSelect").innerHTML =
+      '<option value="">Select Farmer</option>' +
+      suppliers.map(s => `
+        <option value="${escapeHTML(s.id)}">
+          ${escapeHTML(s.name)}
+          ${s.is_active === false ? "(Inactive)" : ""}
+        </option>
+      `).join("");
+
+    if(!suppliers.length) {
+      showNotice("No farmers found. Add farmers first.","error");
+    }
+
+  } catch(error) {
+    showNotice(
+      "Farmers could not be loaded: " + error.message,
+      "error"
+    );
+  }
+}
+
+async function login() {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  if(!email || !password) {
+    $("loginMessage").textContent =
+      "Enter email and password.";
+    return;
+  }
+
+  $("loginButton").disabled = true;
+  $("loginButton").textContent = "Logging in...";
+
+  const {error} = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  $("loginButton").disabled = false;
+  $("loginButton").textContent = "Login";
+
+  if(error) {
+    $("loginMessage").textContent = error.message;
+    return;
+  }
+
+  try {
+    await initialise();
+  } catch(error) {
+    $("loginMessage").textContent = error.message;
+  }
+}
+
+async function logout() {
+  await db.auth.signOut();
+  location.reload();
+}
+
+function dateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth()+1).padStart(2,"0");
+  const day = String(date.getDate()).padStart(2,"0");
+  return year + "-" + month + "-" + day;
+}
+
+function setThisMonth() {
+  const today = new Date();
+  $("fromDate").value = dateInputValue(
+    new Date(today.getFullYear(),today.getMonth(),1)
+  );
+  $("toDate").value = dateInputValue(
+    new Date(today.getFullYear(),today.getMonth()+1,0)
+  );
+  loadLedger();
+}
+
+function setCurrentFinancialYear() {
+  const today = new Date();
+  const startYear = today.getMonth() >= 3
+    ? today.getFullYear()
+    : today.getFullYear()-1;
+  $("fromDate").value = startYear + "-04-01";
+  $("toDate").value = (startYear+1) + "-03-31";
+  loadLedger();
+}
+
+function resetDates() {
+  $("fromDate").value = "";
+  $("toDate").value = "";
+  loadLedger();
+}
+
+function renderLedger() {
+  if(!currentFarmer) return;
+
+  const from = $("fromDate").value;
+  const to = $("toDate").value;
+
+  if(from && to && from > to) {
+    showNotice(
+      "From Date cannot be later than To Date.",
+      "error"
+    );
+    return;
+  }
+
+  const entries = [];
+
+  collections
+    .filter(r => String(r.farmer_id) === String(currentFarmer.id))
+    .forEach(r => {
+      entries.push({
+        date:r.collection_date,
+        type:"collection",
+        description:"Milk Collection" +
+          (r.session ? " (" + r.session + ")" : ""),
+        litres:Number(r.quantity_litres || 0),
+        milkValue:Number(r.total_amount || 0),
+        payment:0,
+        id:Number(r.id || 0)
+      });
+    });
+
+  payments
+    .filter(r => String(r.farmer_id) === String(currentFarmer.id))
+    .forEach(r => {
+      entries.push({
+        date:r.payment_date,
+        type:"payment",
+        description:"Payment - " +
+          (r.payment_method || "Other") +
+          " · Receipt MMD-FP-" + r.id +
+          (r.reference_number
+            ? " · Ref: " + r.reference_number
+            : "") +
+          (r.notes ? " · Note: " + r.notes : ""),
+        litres:0,
+        milkValue:0,
+        payment:Number(r.amount || 0),
+        id:Number(r.id || 0)
+      });
+    });
+
+  entries.sort((a,b) => {
+    const dateCompare =
+      String(a.date).localeCompare(String(b.date));
+
+    if(dateCompare !== 0) return dateCompare;
+
+    if(a.type !== b.type) {
+      return a.type === "collection" ? -1 : 1;
+    }
+
+    return a.id - b.id;
+  });
+
+  const openingEntries = from
+    ? entries.filter(e => e.date < from)
+    : [];
+
+  currentOpeningBalance = openingEntries.reduce(
+    (sum,e) => sum + e.milkValue - e.payment,
+    0
+  );
+
+  const periodEntries = entries.filter(e => {
+    if(from && e.date < from) return false;
+    if(to && e.date > to) return false;
+    return true;
+  });
+
+  currentLedgerRows = periodEntries;
+
+  const milkTotal = periodEntries.reduce(
+    (sum,e) => sum + e.milkValue,
+    0
+  );
+
+  const paidTotal = periodEntries.reduce(
+    (sum,e) => sum + e.payment,
+    0
+  );
+
+  const litresTotal = periodEntries.reduce(
+    (sum,e) => sum + e.litres,
+    0
+  );
+
+  currentClosingBalance =
+    currentOpeningBalance + milkTotal - paidTotal;
+
+  $("farmerTitle").textContent =
+    currentFarmer.name + " - Account Ledger";
+
+  $("ledgerPeriod").textContent =
+    (from || "All time") + " to " + (to || "Present");
+
+  $("openingBalance").textContent =
+    money(currentOpeningBalance);
+
+  $("totalLitres").textContent =
+    litresTotal.toFixed(2) + " L";
+
+  $("totalMilk").textContent = money(milkTotal);
+  $("totalPaid").textContent = money(paidTotal);
+  $("balance").textContent = money(currentClosingBalance);
+
+  $("balance").className =
+    currentClosingBalance >= 0
+      ? "positive"
+      : "negative";
+
+  let runningBalance = currentOpeningBalance;
+
+  const openingRow = `
+    <tr>
+      <th colspan="5">Opening Balance</th>
+      <th>${money(currentOpeningBalance)}</th>
+    </tr>
+  `;
+
+  const transactionRows = [];
+  let dayEntries = [];
+  let activeDate = null;
+
+  function appendDaySummary(date,dayRows) {
+    if(!dayRows.length) return;
+
+    const dayLitres = dayRows.reduce((sum,e) => sum + e.litres,0);
+    const dayMilk = dayRows.reduce((sum,e) => sum + e.milkValue,0);
+    const dayPaid = dayRows.reduce((sum,e) => sum + e.payment,0);
+
+    transactionRows.push(`
+      <tr class="daily-summary">
+        <td colspan="2">${escapeHTML(date)} · Daily Total</td>
+        <td>${dayLitres.toFixed(2)} L</td>
+        <td>${money(dayMilk)}</td>
+        <td>${money(dayPaid)}</td>
+        <td>${money(runningBalance)}</td>
+      </tr>
+    `);
+  }
+
+  periodEntries.forEach(entry => {
+    if(activeDate !== null && entry.date !== activeDate) {
+      appendDaySummary(activeDate,dayEntries);
+      dayEntries = [];
+    }
+
+    activeDate = entry.date;
+    dayEntries.push(entry);
+    runningBalance += entry.milkValue - entry.payment;
+
+    transactionRows.push(`
+      <tr>
+        <td>${escapeHTML(entry.date)}</td>
+        <td>${escapeHTML(entry.description)}</td>
+        <td>${entry.litres ? entry.litres.toFixed(2) : "—"}</td>
+        <td>${entry.milkValue ? money(entry.milkValue) : "—"}</td>
+        <td>${entry.payment ? money(entry.payment) : "—"}</td>
+        <td>${money(runningBalance)}</td>
+      </tr>
+    `);
+  });
+
+  if(activeDate !== null) appendDaySummary(activeDate,dayEntries);
+
+  const closingRow = `
+    <tr>
+      <th colspan="2">Period Total</th>
+      <th>${litresTotal.toFixed(2)} L</th>
+      <th>${money(milkTotal)}</th>
+      <th>${money(paidTotal)}</th>
+      <th>${money(currentClosingBalance)}</th>
+    </tr>
+  `;
+
+  $("ledgerRows").innerHTML =
+    openingRow +
+    (transactionRows.length
+      ? transactionRows.join("")
+      : '<tr><td colspan="6" class="empty">No transactions in this period.</td></tr>') +
+    closingRow;
+
+  $("recordCount").textContent =
+    periodEntries.length +
+    " transaction(s) | Opening: " +
+    money(currentOpeningBalance) +
+    " | Closing: " +
+    money(currentClosingBalance);
+}
+
+async function loadLedger() {
+  hideNotice();
+
+  const farmerId = $("farmerSelect").value;
+
+  if(!farmerId) {
+    showNotice("Please select a farmer.","error");
+    return;
+  }
+
+  const from = $("fromDate").value;
+  const to = $("toDate").value;
+
+  if(from && to && from > to) {
+    showNotice(
+      "From Date cannot be later than To Date.",
+      "error"
+    );
+    return;
+  }
+
+  currentFarmer = suppliers.find(
+    s => String(s.id) === String(farmerId)
+  );
+
+  if(!currentFarmer) {
+    showNotice("Selected farmer was not found.","error");
+    return;
+  }
+
+  $("viewButton").disabled = true;
+  $("viewButton").textContent = "Loading Ledger...";
+
+  try {
+    const [milkData,paymentData] = await Promise.all([
+      fetchFarmerRows(
+        "milk_collections",
+        "id,farmer_id,farmer_name,collection_date,session,quantity_litres,total_amount",
+        farmerId
+      ),
+      fetchFarmerRows(
+        "farmer_payments",
+        "id,farmer_id,farmer_name,payment_date,amount,payment_method,reference_number,notes",
+        farmerId
+      )
+    ]);
+
+    collections = milkData;
+    payments = paymentData;
+
+    renderLedger();
+    return true;
+
+  } catch(error) {
+    showNotice(
+      "Ledger could not be loaded: " + error.message,
+      "error"
+    );
+    return false;
+  } finally {
+    $("viewButton").disabled = false;
+    $("viewButton").textContent = "View Ledger";
+  }
+}
+
+async function syncFarmerPayments() {
+  if(!currentFarmer) {
+    showNotice("Select a farmer and open the ledger first.","error");
+    return;
+  }
+
+  const button = $("syncPaymentsButton");
+  if(button.disabled) return;
+
+  button.disabled = true;
+  button.textContent = "Syncing...";
+
+  try {
+    const synced = await loadLedger();
+    if(synced) {
+      showNotice("Latest milk collections and farmer payments are now synced.");
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sync Latest Payments";
+  }
+}
+
+function exportLedgerCSV() {
+  if(!currentFarmer) {
+    showNotice(
+      "Please select a farmer and view the ledger first.",
+      "error"
+    );
+    return;
+  }
+
+  const rows = [
+    ["Farmer Ledger",currentFarmer.name],
+    ["From Date",$("fromDate").value || "All time"],
+    ["To Date",$("toDate").value || "Present"],
+    [],
+    ["Opening Balance",currentOpeningBalance.toFixed(2)],
+    [],
+    [
+      "Date",
+      "Particulars",
+      "Milk Litres",
+      "Milk Value",
+      "Payment",
+      "Running Balance"
+    ]
+  ];
+
+  let running = currentOpeningBalance;
+
+  currentLedgerRows.forEach(entry => {
+    running += entry.milkValue - entry.payment;
+
+    rows.push([
+      entry.date,
+      entry.description,
+      entry.litres.toFixed(2),
+      entry.milkValue.toFixed(2),
+      entry.payment.toFixed(2),
+      running.toFixed(2)
+    ]);
+  });
+
+  rows.push([]);
+  rows.push([
+    "Closing Balance",
+    currentClosingBalance.toFixed(2)
+  ]);
+
+  function csvCell(value) {
+    let text = String(value ?? "");
+
+    if(/^[=+\-@\t\r]/.test(text)) {
+      text = "'" + text;
+    }
+
+    return '"' + text.replace(/"/g,'""') + '"';
+  }
+
+  const csv = "\uFEFF" + rows
+    .map(row => row.map(csvCell).join(","))
+    .join("\r\n");
+
+  const blob = new Blob([csv],{
+    type:"text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download =
+    "farmer-ledger-" +
+    currentFarmer.name.replace(/[^a-z0-9]/gi,"-") +
+    ".csv";
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+
+  showNotice("Farmer ledger CSV exported successfully.");
+}
+
+$("farmerSelect").addEventListener("change",() => {
+  currentFarmer = null;
+  currentLedgerRows = [];
+
+  $("farmerTitle").textContent = "Farmer Account";
+  $("ledgerPeriod").textContent =
+    "Click View Ledger to load account.";
+
+  $("ledgerRows").innerHTML =
+    '<tr><td colspan="6" class="empty">Click View Ledger to load transactions.</td></tr>';
+});
+
+initialise().catch(error => {
+  $("loginBox").style.display = "block";
+  $("loginMessage").textContent =
+    error.message || "Unable to open Farmer Ledger.";
+});
+</script>
+
+</body>
+</html>

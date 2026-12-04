@@ -1,0 +1,660 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#174b35">
+<title>Purchase Reports | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#174b35;--light:#edf4ef;--border:#e1e9e3;--text:#26372c;--muted:#718077}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f5;color:var(--text);font-family:Arial,sans-serif}
+header{background:var(--green);color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}
+header p{margin:6px 0 0;font-size:13px;opacity:.8}
+button,a.button{border:0;border-radius:8px;padding:10px 14px;background:var(--green);color:white;font-weight:700;cursor:pointer;text-decoration:none;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary,a.secondary{background:#e8efe9;color:var(--green)}
+main{max-width:1400px;margin:25px auto;padding:0 16px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+h2{font-size:18px;margin:0 0 15px;color:var(--green)}
+h3{font-size:15px;margin:0 0 12px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{font-size:12px;font-weight:700;color:#53645a;display:block;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #d7e1d9;border-radius:7px;background:white;color:var(--text);min-width:0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{border:1px solid var(--border);border-radius:10px;padding:16px}
+.stat span{display:block;color:var(--muted);font-size:12px}
+.stat strong{display:block;color:var(--green);font-size:23px;margin-top:9px;overflow-wrap:anywhere}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:11px 10px;text-align:left;border-bottom:1px solid #e8eee9;font-size:13px}
+th{background:#f1f6f2;color:#42564a;white-space:nowrap}
+td{vertical-align:top}
+.empty{text-align:center;color:var(--muted);padding:25px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.message{margin:12px 0;color:var(--green);font-size:13px;min-height:18px}
+.error{color:#b42318}
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+#loginBox{max-width:420px;margin:70px auto}
+#loginBox input{margin:7px 0 14px}
+#loginBox button{width:100%}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+@media(max-width:650px){header{padding:17px}main{margin:15px auto}.panel{padding:13px}.summary-grid{grid-template-columns:1fr}.stat strong{font-size:20px}}
+@media print{
+ body{background:white}
+ header{background:white;color:#174b35;padding:0 0 15px}
+ .no-print,#loginBox,.filters-panel,.pagination,footer{display:none!important}
+ main{max-width:none;margin:0;padding:0}
+ .panel{border:0;padding:8px 0;break-inside:avoid}
+ table{min-width:0}
+ th,td{font-size:10px;padding:6px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h1>Man Mohan Dairy</h1>
+  <p>Purchase Reports & Supplier Analysis</p>
+ </div>
+ <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+  <a class="button secondary" href="index.html">Admin Dashboard</a>
+  <button id="logoutButton" class="secondary">Logout</button>
+ </div>
+</header>
+
+<section id="loginBox" class="panel" hidden>
+ <h2>Admin Login</h2>
+ <form id="loginForm">
+  <label>Email Address</label>
+  <input id="email" type="email" autocomplete="username" required>
+  <label>Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button type="submit" id="loginButton">Sign In</button>
+ </form>
+ <p id="loginMessage" class="message"></p>
+</section>
+
+<main id="reportApp" hidden>
+ <section class="panel filters-panel no-print">
+  <h2>Purchase Filters</h2>
+  <div class="filters">
+   <div>
+    <label for="fromDate">From Date</label>
+    <input type="date" id="fromDate">
+   </div>
+   <div>
+    <label for="toDate">To Date</label>
+    <input type="date" id="toDate">
+   </div>
+   <div>
+    <label for="supplierFilter">Supplier</label>
+    <select id="supplierFilter"><option value="">All Suppliers</option></select>
+   </div>
+   <div>
+    <label for="productFilter">Product</label>
+    <select id="productFilter"><option value="">All Products</option></select>
+   </div>
+   <div>
+    <label for="searchInput">Search</label>
+    <input id="searchInput" type="search" placeholder="Supplier, product, ID...">
+   </div>
+  </div>
+  <div class="actions">
+   <button id="applyButton">Apply Filters</button>
+   <button id="thisMonthButton" class="secondary">This Month</button>
+   <button id="financialYearButton" class="secondary">Current Financial Year</button>
+   <button id="resetButton" class="secondary">Reset</button>
+   <button id="csvButton" class="secondary">Export CSV</button>
+   <button id="printButton" class="secondary">Print / Save PDF</button>
+  </div>
+  <p id="message" class="message" role="status"></p>
+ </section>
+
+ <section class="panel">
+  <h2>Purchase Overview</h2>
+  <div class="stats">
+   <div class="stat"><span>Total Purchase Records</span><strong id="recordCount">0</strong></div>
+   <div class="stat"><span>Total Quantity Purchased</span><strong id="totalQuantity">0</strong></div>
+   <div class="stat"><span>Total Purchase Value</span><strong id="totalValue">₹0.00</strong></div>
+   <div class="stat"><span>Average Purchase Value</span><strong id="averageValue">₹0.00</strong></div>
+  </div>
+ </section>
+
+ <div class="summary-grid">
+  <section class="panel">
+   <h2>Supplier-wise Summary</h2>
+   <div class="table-wrap">
+    <table>
+     <thead><tr><th>Supplier</th><th>Records</th><th>Quantity</th><th>Total Value</th></tr></thead>
+     <tbody id="supplierSummary"><tr><td colspan="4" class="empty">No records</td></tr></tbody>
+    </table>
+   </div>
+  </section>
+
+  <section class="panel">
+   <h2>Product-wise Summary</h2>
+   <div class="table-wrap">
+    <table>
+     <thead><tr><th>Product</th><th>Records</th><th>Quantity</th><th>Total Value</th></tr></thead>
+     <tbody id="productSummary"><tr><td colspan="4" class="empty">No records</td></tr></tbody>
+    </table>
+   </div>
+  </section>
+ </div>
+
+ <section class="panel">
+  <h2>Purchase History</h2>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Purchase ID</th>
+      <th>Date</th>
+      <th>Supplier</th>
+      <th>Product</th>
+      <th>Quantity</th>
+      <th>Unit Cost</th>
+      <th>Total Cost</th>
+      <th>Note</th>
+     </tr>
+    </thead>
+    <tbody id="purchaseRows">
+     <tr><td colspan="8" class="empty">Loading...</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <div class="pagination no-print">
+   <span id="pageInfo">Page 1</span>
+   <div class="actions" style="margin:0">
+    <button id="previousButton" class="secondary">Previous</button>
+    <button id="nextButton" class="secondary">Next</button>
+   </div>
+  </div>
+ </section>
+</main>
+
+<footer>© 2026 Man Mohan Dairy · Purchase Reports</footer>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const PAGE_SIZE = 25;
+
+let currentAdmin = null;
+let allPurchases = [];
+let filteredPurchases = [];
+let currentPage = 1;
+
+function escapeHTML(value) {
+ return String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[char]);
+}
+
+function money(value) {
+ return "₹" + Number(value || 0).toLocaleString("en-IN", {
+  minimumFractionDigits:2, maximumFractionDigits:2
+ });
+}
+
+function quantity(value) {
+ return Number(value || 0).toLocaleString("en-IN", {
+  maximumFractionDigits:3
+ });
+}
+
+function localDateKey(value) {
+ if (!value) return "";
+ const d = new Date(value);
+ if (Number.isNaN(d.getTime())) return "";
+ return [
+  d.getFullYear(),
+  String(d.getMonth()+1).padStart(2,"0"),
+  String(d.getDate()).padStart(2,"0")
+ ].join("-");
+}
+
+function displayDate(value) {
+ if (!value) return "—";
+ const d = new Date(value);
+ return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-IN");
+}
+
+function setMessage(message, isError=false) {
+ $("message").textContent = message;
+ $("message").className = "message" + (isError ? " error" : "");
+}
+
+function setLoginMessage(message, isError=true) {
+ $("loginMessage").textContent = message;
+ $("loginMessage").className = "message" + (isError ? " error" : "");
+}
+
+async function verifyAdmin(user) {
+ const {data,error} = await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if (error) throw error;
+ if (!data) throw new Error("This account is not authorised as an admin.");
+ currentAdmin = user;
+}
+
+async function fetchAllPurchases() {
+ const pageSize = 1000;
+ let start = 0;
+ let rows = [];
+
+ while (true) {
+  const {data,error} = await db
+   .from("purchases")
+   .select("id,product_id,product_name,supplier_id,supplier_name,quantity,unit_cost,total_cost,created_at,note")
+   .order("created_at",{ascending:false})
+   .order("id",{ascending:false})
+   .range(start,start+pageSize-1);
+
+  if (error) throw error;
+
+  rows = rows.concat(data || []);
+  if (!data || data.length < pageSize) break;
+  start += pageSize;
+ }
+
+ return rows;
+}
+
+function populateFilters() {
+ const suppliers = new Map();
+ const products = new Map();
+
+ allPurchases.forEach(row => {
+  const supplierKey = row.supplier_id != null
+   ? "id:" + row.supplier_id
+   : "name:" + (row.supplier_name || "Unknown");
+
+  if (!suppliers.has(supplierKey)) {
+   suppliers.set(supplierKey,{
+    key:supplierKey,
+    label:row.supplier_name || "Unknown Supplier"
+   });
+  }
+
+  const productKey = row.product_id != null
+   ? "id:" + row.product_id
+   : "name:" + (row.product_name || "Unknown");
+
+  if (!products.has(productKey)) {
+   products.set(productKey,{
+    key:productKey,
+    label:row.product_name || "Unknown Product"
+   });
+  }
+ });
+
+ $("supplierFilter").innerHTML =
+  '<option value="">All Suppliers</option>' +
+  [...suppliers.values()].sort((a,b)=>a.label.localeCompare(b.label))
+   .map(item=>`<option value="${escapeHTML(item.key)}">${escapeHTML(item.label)}</option>`)
+   .join("");
+
+ $("productFilter").innerHTML =
+  '<option value="">All Products</option>' +
+  [...products.values()].sort((a,b)=>a.label.localeCompare(b.label))
+   .map(item=>`<option value="${escapeHTML(item.key)}">${escapeHTML(item.label)}</option>`)
+   .join("");
+}
+
+function getSupplierKey(row) {
+ return row.supplier_id != null
+  ? "id:" + row.supplier_id
+  : "name:" + (row.supplier_name || "Unknown");
+}
+
+function getProductKey(row) {
+ return row.product_id != null
+  ? "id:" + row.product_id
+  : "name:" + (row.product_name || "Unknown");
+}
+
+function applyFilters() {
+ const from = $("fromDate").value;
+ const to = $("toDate").value;
+
+ if (from && to && from > to) {
+  setMessage("From Date cannot be later than To Date.",true);
+  return;
+ }
+
+ const supplier = $("supplierFilter").value;
+ const product = $("productFilter").value;
+ const search = $("searchInput").value.trim().toLowerCase();
+
+ filteredPurchases = allPurchases.filter(row => {
+  const date = localDateKey(row.created_at);
+
+  if (from && date < from) return false;
+  if (to && date > to) return false;
+  if (supplier && getSupplierKey(row) !== supplier) return false;
+  if (product && getProductKey(row) !== product) return false;
+
+  if (search) {
+   const haystack = [
+    row.id,row.product_name,row.supplier_name,row.note,
+    row.product_id,row.supplier_id
+   ].join(" ").toLowerCase();
+
+   if (!haystack.includes(search)) return false;
+  }
+
+  return true;
+ });
+
+ currentPage = 1;
+ renderReport();
+ setMessage(filteredPurchases.length + " purchase record(s) found.");
+}
+
+function renderSummary(rows, keyFunction, nameFunction, targetId) {
+ const groups = new Map();
+
+ rows.forEach(row => {
+  const key = keyFunction(row);
+
+  if (!groups.has(key)) {
+   groups.set(key,{
+    name:nameFunction(row),
+    records:0,
+    quantity:0,
+    value:0
+   });
+  }
+
+  const item = groups.get(key);
+  item.records++;
+  item.quantity += Number(row.quantity || 0);
+  item.value += Number(row.total_cost || 0);
+ });
+
+ const sorted = [...groups.values()].sort((a,b)=>b.value-a.value);
+
+ $(targetId).innerHTML = sorted.length
+  ? sorted.map(item=>`
+    <tr>
+     <td>${escapeHTML(item.name)}</td>
+     <td>${item.records}</td>
+     <td>${quantity(item.quantity)}</td>
+     <td>${money(item.value)}</td>
+    </tr>
+   `).join("")
+  : '<tr><td colspan="4" class="empty">No records found.</td></tr>';
+}
+
+function renderOverview() {
+ const count = filteredPurchases.length;
+ const totalQty = filteredPurchases.reduce(
+  (sum,row)=>sum+Number(row.quantity || 0),0
+ );
+ const totalValue = filteredPurchases.reduce(
+  (sum,row)=>sum+Number(row.total_cost || 0),0
+ );
+
+ $("recordCount").textContent = count;
+ $("totalQuantity").textContent = quantity(totalQty);
+ $("totalValue").textContent = money(totalValue);
+ $("averageValue").textContent = money(count ? totalValue/count : 0);
+
+ renderSummary(
+  filteredPurchases,
+  getSupplierKey,
+  row=>row.supplier_name || "Unknown Supplier",
+  "supplierSummary"
+ );
+
+ renderSummary(
+  filteredPurchases,
+  getProductKey,
+  row=>row.product_name || "Unknown Product",
+  "productSummary"
+ );
+}
+
+function renderHistory() {
+ const totalPages = Math.max(1,Math.ceil(filteredPurchases.length/PAGE_SIZE));
+ currentPage = Math.min(currentPage,totalPages);
+
+ const start = (currentPage-1)*PAGE_SIZE;
+ const pageRows = filteredPurchases.slice(start,start+PAGE_SIZE);
+
+ $("purchaseRows").innerHTML = pageRows.length
+  ? pageRows.map(row=>`
+    <tr>
+     <td>#${escapeHTML(row.id)}</td>
+     <td>${displayDate(row.created_at)}</td>
+     <td>${escapeHTML(row.supplier_name || "Unknown")}</td>
+     <td>${escapeHTML(row.product_name || "Unknown")}</td>
+     <td>${quantity(row.quantity)}</td>
+     <td>${money(row.unit_cost)}</td>
+     <td><strong>${money(row.total_cost)}</strong></td>
+     <td>${escapeHTML(row.note || "—")}</td>
+    </tr>
+   `).join("")
+  : '<tr><td colspan="8" class="empty">No purchase records found.</td></tr>';
+
+ $("pageInfo").textContent =
+  `Page ${currentPage} of ${totalPages} · ${filteredPurchases.length} records`;
+
+ $("previousButton").disabled = currentPage <= 1;
+ $("nextButton").disabled = currentPage >= totalPages;
+}
+
+function renderReport() {
+ renderOverview();
+ renderHistory();
+}
+
+function csvSafe(value) {
+ let textValue = String(value ?? "");
+ if (/^[\s]*[=+\-@]/.test(textValue)) textValue = "'" + textValue;
+ return '"' + textValue.replace(/"/g,'""') + '"';
+}
+
+function exportCSV() {
+ if (!filteredPurchases.length) {
+  setMessage("There are no records to export.",true);
+  return;
+ }
+
+ const headers = [
+  "Purchase ID","Date","Supplier","Supplier ID","Product",
+  "Product ID","Quantity","Unit Cost","Total Cost","Note"
+ ];
+
+ const rows = filteredPurchases.map(row=>[
+  row.id,
+  displayDate(row.created_at),
+  row.supplier_name,
+  row.supplier_id,
+  row.product_name,
+  row.product_id,
+  row.quantity,
+  row.unit_cost,
+  row.total_cost,
+  row.note
+ ]);
+
+ const csv = "\uFEFF" + [
+  headers.map(csvSafe).join(","),
+  ...rows.map(row=>row.map(csvSafe).join(","))
+ ].join("\r\n");
+
+ const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement("a");
+
+ link.href = url;
+ link.download = "man-mohan-dairy-purchase-report.csv";
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ URL.revokeObjectURL(url);
+
+ setMessage("CSV report exported.");
+}
+
+async function loadReport() {
+ setMessage("Loading purchase records...");
+ $("applyButton").disabled = true;
+
+ try {
+  allPurchases = await fetchAllPurchases();
+  populateFilters();
+  applyFilters();
+ } catch (error) {
+  setMessage("Unable to load purchases: " + error.message,true);
+  $("purchaseRows").innerHTML =
+   '<tr><td colspan="8" class="empty">Could not load purchase records.</td></tr>';
+ } finally {
+  $("applyButton").disabled = false;
+ }
+}
+
+async function openApp(user) {
+ try {
+  await verifyAdmin(user);
+  $("loginBox").hidden = true;
+  $("reportApp").hidden = false;
+  await loadReport();
+ } catch (error) {
+  currentAdmin = null;
+  await db.auth.signOut();
+  $("reportApp").hidden = true;
+  $("loginBox").hidden = false;
+  setLoginMessage(error.message);
+ }
+}
+
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button = $("loginButton");
+ button.disabled = true;
+ setLoginMessage("Signing in...",false);
+
+ try {
+  const {data,error} = await db.auth.signInWithPassword({
+   email:$("email").value.trim(),
+   password:$("password").value
+  });
+
+  if (error) throw error;
+  await openApp(data.user);
+ } catch (error) {
+  setLoginMessage(error.message);
+ } finally {
+  button.disabled = false;
+ }
+});
+
+$("logoutButton").addEventListener("click",async()=>{
+ await db.auth.signOut();
+ currentAdmin = null;
+ $("reportApp").hidden = true;
+ $("loginBox").hidden = false;
+ setLoginMessage("You have been signed out.",false);
+});
+
+function setThisMonth() {
+ const today = new Date();
+ const first = new Date(today.getFullYear(),today.getMonth(),1);
+ const last = new Date(today.getFullYear(),today.getMonth()+1,0);
+ $("fromDate").value = localDateKey(first);
+ $("toDate").value = localDateKey(last);
+ applyFilters();
+}
+
+function setCurrentFinancialYear() {
+ const today = new Date();
+ const startYear = today.getMonth() >= 3
+  ? today.getFullYear()
+  : today.getFullYear()-1;
+ $("fromDate").value = startYear + "-04-01";
+ $("toDate").value = (startYear+1) + "-03-31";
+ applyFilters();
+}
+
+$("thisMonthButton").addEventListener("click",setThisMonth);
+$("financialYearButton").addEventListener("click",setCurrentFinancialYear);
+$("applyButton").addEventListener("click",applyFilters);
+
+$("resetButton").addEventListener("click",()=>{
+ $("fromDate").value = "";
+ $("toDate").value = "";
+ $("supplierFilter").value = "";
+ $("productFilter").value = "";
+ $("searchInput").value = "";
+ applyFilters();
+});
+
+$("searchInput").addEventListener("input",()=>{
+ applyFilters();
+});
+
+$("previousButton").addEventListener("click",()=>{
+ if (currentPage > 1) {
+  currentPage--;
+  renderHistory();
+ }
+});
+
+$("nextButton").addEventListener("click",()=>{
+ const totalPages = Math.max(1,Math.ceil(filteredPurchases.length/PAGE_SIZE));
+ if (currentPage < totalPages) {
+  currentPage++;
+  renderHistory();
+ }
+});
+
+$("csvButton").addEventListener("click",exportCSV);
+$("printButton").addEventListener("click",()=>window.print());
+
+async function restoreSession() {
+ const {data,error} = await db.auth.getSession();
+
+ if (error) {
+  $("loginBox").hidden = false;
+  setLoginMessage(error.message);
+  return;
+ }
+
+ if (data.session?.user) {
+  await openApp(data.session.user);
+ } else {
+  $("loginBox").hidden = false;
+  $("reportApp").hidden = true;
+ }
+}
+
+db.auth.onAuthStateChange(event=>{
+ if (event === "SIGNED_OUT") {
+  currentAdmin = null;
+  $("reportApp").hidden = true;
+  $("loginBox").hidden = false;
+ }
+});
+
+restoreSession();
+</script>
+</body>
+</html>

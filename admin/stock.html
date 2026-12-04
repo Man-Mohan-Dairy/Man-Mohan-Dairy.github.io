@@ -1,0 +1,807 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b35">
+  <title>Stock Management | Man Mohan Dairy</title>
+  <link rel="stylesheet" href="admin.css">
+
+  <style>
+    *{box-sizing:border-box}
+    .stock-page{max-width:1200px;margin:25px auto;padding:0 16px}
+    .stock-head,.stock-panel,.stock-stat{
+      background:#fff;border:1px solid #e3ebe5;border-radius:13px;padding:18px
+    }
+    .stock-head{
+      display:flex;justify-content:space-between;align-items:center;
+      gap:12px;flex-wrap:wrap;margin-bottom:18px
+    }
+    .stock-head h1{color:#174b35;margin:0}
+    .stock-head p{margin:7px 0}
+    .stock-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .stock-actions a{color:#174b35;font-weight:700;text-decoration:none}
+    .stock-actions button,.stock-form button,.product-card button{
+      background:#174b35;color:white;border:0;border-radius:8px;
+      padding:11px 16px;font-weight:700;cursor:pointer
+    }
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .stock-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+      gap:14px;margin-bottom:18px
+    }
+    .stock-stat span{display:block;color:#68786d;font-size:13px}
+    .stock-stat strong{display:block;font-size:26px;color:#174b35;margin-top:8px}
+    .stock-panel{margin-bottom:18px}
+    .stock-panel h2{color:#174b35;margin-top:0}
+    .stock-form{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+      gap:13px
+    }
+    .stock-form label,.product-card label{
+      display:block;font-size:13px;font-weight:700;color:#435348;margin-bottom:5px
+    }
+    .stock-form input,.stock-form select,.stock-form textarea,
+    .product-card input,.product-card textarea{
+      width:100%;padding:11px;border:1px solid #ccd8cf;
+      border-radius:8px;font:inherit;background:#fff
+    }
+    .stock-form textarea,.product-card textarea{min-height:65px;resize:vertical}
+    .stock-form .full{grid-column:1/-1}
+    .stock-list{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+      gap:14px
+    }
+    .product-card{
+      border:1px solid #e1e9e3;border-radius:11px;padding:15px;background:#fff
+    }
+    .product-card h3{margin:0 0 6px;color:#174b35}
+    .product-meta{font-size:13px;color:#68786d;margin-bottom:12px}
+    .product-card .field{margin:10px 0}
+    .product-card .checks{
+      display:flex;gap:15px;flex-wrap:wrap;margin:12px 0
+    }
+    .product-card .checks label{
+      display:flex;align-items:center;gap:6px;margin:0
+    }
+    .product-card .checks input{width:auto}
+    .stock-status{
+      display:inline-block;padding:5px 9px;border-radius:20px;
+      font-size:12px;font-weight:700;margin-bottom:10px
+    }
+    .stock-status.low{background:#fff0d1;color:#8a5b00}
+    .stock-status.out{background:#fde8e7;color:#b42318}
+    .stock-status.ok{background:#e8f4ec;color:#24633d}
+    .stock-status.untracked{background:#edf1ee;color:#52645a}
+    .stock-message{
+      padding:11px;border-radius:8px;margin:12px 0;display:none
+    }
+    .stock-message.show{display:block}
+    .stock-message.error{background:#fde8e7;color:#a32119}
+    .stock-message.success{background:#e8f4ec;color:#24633d}
+    .muted{color:#718077;font-size:13px}
+    .notice{
+      background:#f0f6f1;border-left:4px solid #174b35;
+      padding:12px;border-radius:7px;margin:12px 0;
+      font-size:13px;line-height:1.6
+    }
+    .secondary-link{
+      display:inline-block;color:#174b35;font-weight:700;
+      text-decoration:none;margin-top:10px
+    }
+    .hidden{display:none!important}
+    @media(max-width:600px){
+      .stock-page{padding:0 10px}
+      .stock-head{align-items:flex-start}
+      .stock-actions{gap:10px}
+    }
+  </style>
+</head>
+
+<body>
+<main class="stock-page">
+
+  <header class="stock-head">
+    <div>
+      <p class="muted">MAN MOHAN DAIRY · ADMIN</p>
+      <h1>Stock Management</h1>
+      <p class="muted">Manage product quantities, stock alerts and adjustments.</p>
+    </div>
+
+    <div class="stock-actions">
+      <a href="index.html">← Dashboard</a>
+      <a href="purchases.html">Purchases</a>
+      <a href="../stock-history.html">Stock History →</a>
+      <button id="logoutButton" type="button">Logout</button>
+    </div>
+  </header>
+
+  <div id="message" class="stock-message" role="status"></div>
+
+  <section class="stock-grid">
+    <article class="stock-stat">
+      <span>Total Products</span>
+      <strong id="totalProducts">—</strong>
+    </article>
+    <article class="stock-stat">
+      <span>Low Stock Products</span>
+      <strong id="lowStockProducts">—</strong>
+    </article>
+    <article class="stock-stat">
+      <span>Out of Stock</span>
+      <strong id="outOfStockProducts">—</strong>
+    </article>
+    <article class="stock-stat">
+      <span>Stock Tracking Enabled</span>
+      <strong id="trackedProducts">—</strong>
+    </article>
+  </section>
+
+  <section class="stock-panel">
+    <h2>Manual Stock Increase</h2>
+    <p class="muted">
+      Use this for physical stock corrections or other non-purchase additions.
+    </p>
+
+    <div class="notice">
+      Actual supplier purchases should be recorded from
+      <strong>Purchase Management</strong>. This keeps purchase costs and supplier records accurate.
+    </div>
+
+    <form id="addStockForm" class="stock-form">
+
+      <div>
+        <label for="addProduct">Select Product</label>
+        <select id="addProduct" required>
+          <option value="">Loading products...</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="addQuantity">Quantity to Add</label>
+        <input id="addQuantity" type="number" min="1" step="1" required>
+      </div>
+
+      <div class="full">
+        <label for="addReason">Reason / Note</label>
+        <textarea id="addReason" maxlength="500" required
+          placeholder="Enter the reason for this stock addition"></textarea>
+      </div>
+
+      <div class="full">
+        <button id="addStockButton" type="submit">Add Stock</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="stock-panel" id="purchaseOverview">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2>Purchase Overview</h2>
+        <p class="muted">Recent supplier purchases recorded in Purchase Management.</p>
+      </div>
+      <a class="secondary-link" href="purchases.html">Open Purchase Management →</a>
+    </div>
+
+    <div class="stock-grid">
+      <article class="stock-stat">
+        <span>Recent Entries Shown</span>
+        <strong id="purchaseEntryCount">—</strong>
+      </article>
+      <article class="stock-stat">
+        <span>Total Recorded Purchase Cost</span>
+        <strong id="purchaseTotalCost">—</strong>
+      </article>
+      <article class="stock-stat">
+        <span>Latest Purchase</span>
+        <strong id="latestPurchaseDate" style="font-size:17px">—</strong>
+      </article>
+    </div>
+
+    <div id="purchaseMessage" class="muted" role="status">Loading purchase records...</div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:680px">
+        <thead>
+          <tr style="background:#f3f7f3;color:#34513d">
+            <th style="padding:11px;text-align:left">Purchase</th>
+            <th style="padding:11px;text-align:left">Date</th>
+            <th style="padding:11px;text-align:left">Product</th>
+            <th style="padding:11px;text-align:left">Supplier</th>
+            <th style="padding:11px;text-align:right">Qty</th>
+            <th style="padding:11px;text-align:right">Total Cost</th>
+          </tr>
+        </thead>
+        <tbody id="recentPurchases">
+          <tr><td colspan="6" style="padding:14px">Loading purchases...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="stock-panel">
+    <h2>Product Stock</h2>
+
+    <div class="stock-form">
+      <div class="full">
+        <label for="searchProducts">Search Products</label>
+        <input id="searchProducts" type="search"
+          placeholder="Search by product name...">
+      </div>
+      <div class="stock-actions no-print">
+        <button id="exportStockButton" type="button">Export Stock CSV</button>
+      </div>
+    </div>
+
+    <p class="muted">
+      Update stock quantity, low-stock threshold and availability.
+      Every stock adjustment requires a reason.
+    </p>
+
+    <div id="productList" class="stock-list">
+      Loading products...
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let products = [];
+let currentUser = null;
+let channel = null;
+let loadingProducts = false;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function isMilkProduct(product) {
+  return String(product.name || "").trim().toLowerCase() === "fresh milk";
+}
+
+function showMessage(message, type="success") {
+  const el = $("message");
+  el.textContent = message;
+  el.className = "stock-message show " + type;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function checkAdmin() {
+  const {data:{session},error} = await db.auth.getSession();
+
+  if (error || !session) {
+    location.href = "../account.html";
+    return false;
+  }
+
+  currentUser = session.user;
+
+  const {data:admin,error:adminError} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",currentUser.id)
+    .maybeSingle();
+
+  if (adminError || !admin) {
+    await db.auth.signOut();
+    alert("This account is not authorised as an administrator.");
+    location.href = "../account.html";
+    return false;
+  }
+
+  return true;
+}
+
+function updateStats() {
+  const tracked = products.filter(p => p.track_stock && !isMilkProduct(p));
+
+  $("totalProducts").textContent = products.length;
+  $("trackedProducts").textContent = tracked.length;
+
+  $("outOfStockProducts").textContent =
+    tracked.filter(p => Number(p.stock_quantity || 0) <= 0).length;
+
+  $("lowStockProducts").textContent =
+    tracked.filter(p =>
+      Number(p.stock_quantity || 0) > 0 &&
+      Number(p.stock_quantity || 0) <= Number(p.low_stock_threshold || 0)
+    ).length;
+}
+
+function stockStatus(product) {
+  if (isMilkProduct(product)) {
+    return '<span class="stock-status untracked">Managed in Milk Stock</span>';
+  }
+
+  if (!product.track_stock) {
+    return '<span class="stock-status untracked">Tracking Disabled</span>';
+  }
+
+  const quantity = Number(product.stock_quantity || 0);
+  const threshold = Number(product.low_stock_threshold || 0);
+
+  if (quantity <= 0) {
+    return '<span class="stock-status out">Out of Stock</span>';
+  }
+
+  if (quantity <= threshold) {
+    return '<span class="stock-status low">Low Stock</span>';
+  }
+
+  return '<span class="stock-status ok">In Stock</span>';
+}
+
+function renderProducts() {
+  const query = $("searchProducts").value.trim().toLowerCase();
+
+  const filtered = products.filter(p =>
+    String(p.name || "").toLowerCase().includes(query)
+  );
+
+  $("productList").innerHTML = filtered.length
+    ? filtered.map(p => {
+
+      if (isMilkProduct(p)) {
+        return `
+          <article class="product-card">
+            <h3>${escapeHTML(p.name)}</h3>
+            <div class="product-meta">
+              ${escapeHTML(p.unit || "")} · ₹${Number(p.price || 0).toFixed(2)}
+            </div>
+            ${stockStatus(p)}
+            <p class="muted">
+              Fresh Milk uses the separate milk stock ledger.
+              Manage its balance through Milk Stock Management.
+            </p>
+            <a class="secondary-link" href="milk-stock.html">
+              Open Milk Stock Management →
+            </a>
+          </article>
+        `;
+      }
+
+      return `
+        <article class="product-card" data-product-id="${escapeHTML(p.id)}">
+
+          <h3>${escapeHTML(p.name)}</h3>
+
+          <div class="product-meta">
+            ${escapeHTML(p.unit || "")} · ₹${Number(p.price || 0).toFixed(2)}
+          </div>
+
+          ${stockStatus(p)}
+
+          <div class="field">
+            <label>Current Stock Quantity</label>
+            <input class="quantity" type="number" min="0" step="1"
+              value="${Number(p.stock_quantity || 0)}">
+          </div>
+
+          <div class="field">
+            <label>Low Stock Alert Threshold</label>
+            <input class="threshold" type="number" min="0" step="1"
+              value="${Number(p.low_stock_threshold || 0)}">
+          </div>
+
+          <div class="checks">
+            <label>
+              <input class="track" type="checkbox"
+                ${p.track_stock ? "checked" : ""}>
+              Track Stock
+            </label>
+
+            <label>
+              <input class="available" type="checkbox"
+                ${p.is_available ? "checked" : ""}>
+              Available
+            </label>
+          </div>
+
+          <div class="field">
+            <label>Reason for Update (required)</label>
+            <textarea class="reason" maxlength="500"
+              placeholder="Example: Physical stock correction"></textarea>
+          </div>
+
+          <button type="button" class="save-button">
+            Save Stock Changes
+          </button>
+
+        </article>
+      `;
+    }).join("")
+    : '<p class="muted">No matching products found.</p>';
+
+  $("productList").querySelectorAll(".save-button").forEach(button => {
+    button.addEventListener("click",() => {
+      saveProduct(button.closest(".product-card"));
+    });
+  });
+
+  updateStats();
+}
+
+function formatMoney(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style:"currency",
+    currency:"INR",
+    maximumFractionDigits:2
+  }).format(Number(value || 0));
+}
+
+async function loadPurchaseOverview() {
+  const message = $("purchaseMessage");
+  const body = $("recentPurchases");
+
+  try {
+    const {data,error} = await db
+      .from("purchases")
+      .select("id,product_name,supplier_name,quantity,total_cost,created_at")
+      .order("created_at",{ascending:false})
+      .limit(8);
+
+    if (error) throw error;
+
+    const rows = data || [];
+    $("purchaseEntryCount").textContent = String(rows.length);
+
+    // This is the total of the eight most recent entries shown, not lifetime spend.
+    $("purchaseTotalCost").textContent = formatMoney(
+      rows.reduce((sum,row) => sum + Number(row.total_cost || 0),0)
+    );
+
+    $("latestPurchaseDate").textContent = rows.length
+      ? new Date(rows[0].created_at).toLocaleDateString("en-IN")
+      : "No purchases";
+
+    body.innerHTML = rows.length ? rows.map(row => `
+      <tr>
+        <td style="padding:11px;border-bottom:1px solid #edf0ed">
+          <a href="purchases.html" style="color:#174b35;font-weight:700">#${escapeHTML(row.id)}</a>
+        </td>
+        <td style="padding:11px;border-bottom:1px solid #edf0ed">${escapeHTML(new Date(row.created_at).toLocaleString("en-IN"))}</td>
+        <td style="padding:11px;border-bottom:1px solid #edf0ed">${escapeHTML(row.product_name || "—")}</td>
+        <td style="padding:11px;border-bottom:1px solid #edf0ed">${escapeHTML(row.supplier_name || "—")}</td>
+        <td style="padding:11px;text-align:right;border-bottom:1px solid #edf0ed">${Number(row.quantity || 0)}</td>
+        <td style="padding:11px;text-align:right;border-bottom:1px solid #edf0ed">${formatMoney(row.total_cost)}</td>
+      </tr>
+    `).join("") : '<tr><td colspan="6" style="padding:14px;text-align:center">No purchase records yet.</td></tr>';
+
+    message.textContent = rows.length
+      ? "Showing the 8 most recent purchase entries. The cost total above covers only these displayed entries."
+      : "No purchase records found.";
+  } catch (error) {
+    $("purchaseEntryCount").textContent = "—";
+    $("purchaseTotalCost").textContent = "—";
+    $("latestPurchaseDate").textContent = "—";
+    body.innerHTML = '<tr><td colspan="6" style="padding:14px">Purchase records could not be loaded.</td></tr>';
+    message.textContent = "Purchase overview error: " + (error.message || "Unable to load records.");
+  }
+}
+
+async function loadProducts() {
+  if (loadingProducts) return;
+  loadingProducts = true;
+
+  try {
+    const {data,error} = await db
+      .from("products")
+      .select("id,name,price,unit,is_available,stock_quantity,low_stock_threshold,track_stock")
+      .order("name");
+
+    if (error) throw error;
+
+    products = data || [];
+
+    const addableProducts = products.filter(p => !isMilkProduct(p));
+
+    $("addProduct").innerHTML =
+      '<option value="">Select product</option>' +
+      addableProducts.map(p => `
+        <option value="${escapeHTML(p.id)}">
+          ${escapeHTML(p.name)} — Stock: ${Number(p.stock_quantity || 0)}
+        </option>
+      `).join("");
+
+    renderProducts();
+
+  } catch (error) {
+    $("productList").textContent =
+      "Could not load products: " + error.message;
+
+    showMessage(error.message || "Unable to load products.","error");
+
+  } finally {
+    loadingProducts = false;
+  }
+}
+
+async function updateStock(
+  product,
+  quantity,
+  threshold,
+  track,
+  available,
+  note
+) {
+  const {data,error} = await db.rpc(
+    "admin_update_product_stock_with_note",
+    {
+      p_product_id:product.id,
+      p_stock_quantity:quantity,
+      p_low_stock_threshold:threshold,
+      p_track_stock:track,
+      p_is_available:available,
+      p_note:note
+    }
+  );
+
+  if (error) throw error;
+
+  if (data && data.success === false) {
+    throw new Error(data.message || "Stock update failed.");
+  }
+
+  return data;
+}
+
+async function saveProduct(card) {
+  const id = card.dataset.productId;
+
+  const product = products.find(
+    item => String(item.id) === String(id)
+  );
+
+  if (!product) return;
+
+  const quantity = Number(card.querySelector(".quantity").value);
+  const threshold = Number(card.querySelector(".threshold").value);
+  const track = card.querySelector(".track").checked;
+  const available = card.querySelector(".available").checked;
+  const note = card.querySelector(".reason").value.trim();
+
+  const button = card.querySelector(".save-button");
+
+  if (!Number.isInteger(quantity) || quantity < 0 ||
+      !Number.isInteger(threshold) || threshold < 0) {
+    showMessage(
+      "Enter valid non-negative whole numbers for stock and threshold.",
+      "error"
+    );
+    return;
+  }
+
+  if (!note) {
+    showMessage("Please enter a reason for this stock update.","error");
+    card.querySelector(".reason").focus();
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    await updateStock(
+      product,
+      quantity,
+      threshold,
+      track,
+      available,
+      note
+    );
+
+    showMessage("Product stock settings updated successfully.");
+    await loadProducts();
+
+  } catch (error) {
+    showMessage(error.message || "Could not update stock.","error");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save Stock Changes";
+  }
+}
+
+$("addStockForm").addEventListener("submit",async event => {
+  event.preventDefault();
+
+  const id = $("addProduct").value;
+  const amount = Number($("addQuantity").value);
+  const note = $("addReason").value.trim();
+
+  const product = products.find(
+    item => String(item.id) === String(id)
+  );
+
+  if (!product) {
+    showMessage("Please select a valid product.","error");
+    return;
+  }
+
+  if (!Number.isInteger(amount) || amount <= 0) {
+    showMessage("Enter a valid positive whole quantity.","error");
+    return;
+  }
+
+  if (!note) {
+    showMessage("Please enter the reason for adding stock.","error");
+    return;
+  }
+
+  const button = $("addStockButton");
+  button.disabled = true;
+  button.textContent = "Adding...";
+
+  try {
+    // The database function locks the product row and increments stock atomically.
+    const {data,error} = await db.rpc(
+      "admin_add_product_stock_with_note",
+      {
+        p_product_id:product.id,
+        p_quantity:amount,
+        p_note:note
+      }
+    );
+
+    if (error) throw error;
+    if (!data || data.success !== true) {
+      throw new Error(data?.message || "Stock addition failed.");
+    }
+
+    $("addStockForm").reset();
+
+    showMessage(
+      `Stock added successfully. New quantity: ${Number(data.new_stock)}.`
+    );
+
+    await loadProducts();
+
+  } catch (error) {
+    showMessage(error.message || "Could not add stock.","error");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add Stock";
+  }
+});
+
+$("searchProducts").addEventListener("input",renderProducts);
+
+function csvCell(value) {
+  let text = String(value ?? "");
+  if (/^[\\s]*[=+\\-@]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g,'""') + '"';
+}
+
+function exportStockCSV() {
+  const query = $("searchProducts").value.trim().toLowerCase();
+  const rows = products.filter(product =>
+    String(product.name || "").toLowerCase().includes(query)
+  );
+
+  if (!rows.length) {
+    showMessage("There are no products to export for this search.","error");
+    return;
+  }
+
+  const headers = [
+    "Product ID","Product Name","Unit","Selling Price",
+    "Stock Quantity","Low Stock Threshold","Stock Tracking",
+    "Availability","Stock Status"
+  ];
+
+  const lines = [headers.map(csvCell).join(",")];
+
+  rows.forEach(product => {
+    let status = "Tracking Disabled";
+    if (isMilkProduct(product)) status = "Managed in Milk Stock";
+    else if (product.track_stock) {
+      const quantity = Number(product.stock_quantity || 0);
+      const threshold = Number(product.low_stock_threshold || 0);
+      status = quantity <= 0 ? "Out of Stock"
+        : quantity <= threshold ? "Low Stock" : "In Stock";
+    }
+
+    lines.push([
+      product.id,
+      product.name,
+      product.unit || "",
+      product.price,
+      product.stock_quantity,
+      product.low_stock_threshold,
+      isMilkProduct(product) ? "Separate Milk Ledger" : product.track_stock ? "Enabled" : "Disabled",
+      product.is_available ? "Available" : "Unavailable",
+      status
+    ].map(csvCell).join(","));
+  });
+
+  const blob = new Blob(["\\uFEFF" + lines.join("\\r\\n")], {
+    type:"text/csv;charset=utf-8;"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "man-mohan-dairy-stock-" +
+    new Date().toISOString().slice(0,10) + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showMessage(`Exported ${rows.length} product stock records.`);
+}
+
+$("exportStockButton").addEventListener("click",exportStockCSV);
+
+$("logoutButton").addEventListener("click",async () => {
+  if (channel) {
+    await db.removeChannel(channel);
+    channel = null;
+  }
+
+  await db.auth.signOut();
+  location.href = "../account.html";
+});
+
+async function start() {
+  const authorised = await checkAdmin();
+
+  if (!authorised) return;
+
+  await Promise.all([loadProducts(),loadPurchaseOverview()]);
+
+  channel = db.channel("admin-stock-live")
+    .on(
+      "postgres_changes",
+      {
+        event:"*",
+        schema:"public",
+        table:"products"
+      },
+      () => loadProducts()
+    )
+    .on(
+      "postgres_changes",
+      {
+        event:"*",
+        schema:"public",
+        table:"purchases"
+      },
+      () => loadPurchaseOverview()
+    )
+    .on(
+      "postgres_changes",
+      {
+        event:"*",
+        schema:"public",
+        table:"stock_movements"
+      },
+      () => loadProducts()
+    )
+    .subscribe();
+}
+
+start();
+</script>
+
+</body>
+</html>

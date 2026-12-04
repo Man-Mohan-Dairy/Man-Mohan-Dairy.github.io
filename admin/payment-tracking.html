@@ -1,0 +1,514 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174b35">
+  <title>Payment Tracking | Man Mohan Dairy</title>
+
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f4f7f4;color:#203328;font-family:Arial,sans-serif}
+    header{background:#174b35;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+    header h1{font-size:22px;margin:0}
+    header p{font-size:12px;margin:5px 0 0;color:#d7e7dc}
+    .back{background:white;color:#174b35;padding:10px 14px;border-radius:7px;text-decoration:none;font-weight:bold;font-size:13px}
+    main{max-width:1250px;margin:25px auto;padding:0 16px}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+    .stat,.panel,.login{background:white;border:1px solid #e1e9e2;border-radius:12px}
+    .stat{padding:18px}
+    .stat span{font-size:13px;color:#68786d;display:block;margin-bottom:9px}
+    .stat strong{font-size:24px;color:#174b35}
+    .panel{padding:20px;margin-bottom:20px}
+    .panel h2,.login h2{font-size:19px;margin:0 0 16px;color:#174b35}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;margin-bottom:16px}
+    input,select{width:100%;padding:11px;border:1px solid #d4ded6;border-radius:7px;font-size:14px;background:white;color:#203328}
+    button{border:0;border-radius:7px;padding:10px 14px;background:#174b35;color:white;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:1050px}
+    th,td{padding:12px 10px;border-bottom:1px solid #e8eee9;text-align:left;font-size:13px;vertical-align:middle}
+    th{background:#f4f8f4;color:#405548;white-space:nowrap}
+    .status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+    .paid{background:#e0f3e5;color:#176334}
+    .pending{background:#fff0d5;color:#895800}
+    .other{background:#edf0ee;color:#536159}
+    .actions{display:flex;gap:7px;align-items:center;min-width:230px}
+    .actions select{min-width:105px;padding:8px;font-size:12px}
+    .actions button{padding:8px 10px;font-size:12px}
+    .message{padding:12px;border-radius:8px;margin-bottom:15px;display:none;font-size:14px}
+    .success{display:block;background:#e4f5e8;color:#176334}
+    .error{display:block;background:#fde8e8;color:#a12626}
+    .muted{color:#718078;font-size:13px;line-height:1.5}
+    .empty{text-align:center;padding:25px;color:#718078}
+    .login{max-width:420px;margin:70px auto;padding:25px}
+    .login label{display:block;font-size:13px;margin:14px 0 6px}
+    .login button{width:100%;margin-top:16px}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+    footer{text-align:center;color:#87938b;font-size:12px;padding:20px}
+    @media(max-width:750px){
+      header{padding:17px}
+      header h1{font-size:19px}
+      .filters{grid-template-columns:1fr 1fr}
+      .filters input{grid-column:1/-1}
+      .panel{padding:15px}
+    }
+    @media(max-width:420px){
+      .filters{grid-template-columns:1fr}
+      .filters input{grid-column:auto}
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>Man Mohan Dairy</h1>
+    <p>Admin · Customer Payment Tracking</p>
+  </div>
+  <a class="back" href="index.html">← Admin Dashboard</a>
+</header>
+
+<section id="loginSection" class="login">
+  <h2>Admin Login</h2>
+  <p class="muted">Sign in with your authorised admin account.</p>
+
+  <form id="loginForm">
+    <label for="email">Email Address</label>
+    <input id="email" type="email" required autocomplete="username">
+
+    <label for="password">Password</label>
+    <input id="password" type="password" required autocomplete="current-password">
+
+    <button type="submit" id="loginButton">Sign In</button>
+  </form>
+  <p id="loginMessage" class="muted" role="alert"></p>
+</section>
+
+<main id="paymentApp" hidden>
+  <div id="message" class="message" role="status"></div>
+
+  <section class="stats">
+    <article class="stat">
+      <span>Total Orders</span>
+      <strong id="totalOrders">0</strong>
+    </article>
+    <article class="stat">
+      <span>Payment Received</span>
+      <strong id="receivedAmount">₹0</strong>
+    </article>
+    <article class="stat">
+      <span>Payment Pending</span>
+      <strong id="pendingAmount">₹0</strong>
+    </article>
+    <article class="stat">
+      <span>Paid Orders</span>
+      <strong id="paidOrders">0</strong>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <h2>Payment Records</h2>
+      <button type="button" id="refreshButton">↻ Refresh Records</button>
+    </div>
+
+    <div class="filters">
+      <input id="searchInput" type="search" placeholder="Search order ID or customer ID">
+      
+      <select id="statusFilter">
+        <option value="all">All Payment Status</option>
+        <option value="pending">Pending</option>
+        <option value="paid">Paid</option>
+      </select>
+
+      <select id="methodFilter">
+        <option value="all">All Payment Methods</option>
+        <option value="cod">Cash on Delivery</option>
+        <option value="cash">Cash</option>
+        <option value="upi">UPI</option>
+        <option value="online">Online</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer ID</th>
+            <th>Order Date</th>
+            <th>Order Status</th>
+            <th>Amount</th>
+            <th>Payment Status</th>
+            <th>Payment Method</th>
+            <th>Update Payment</th>
+          </tr>
+        </thead>
+        <tbody id="paymentRows">
+          <tr><td colspan="8" class="empty">Loading payment records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted">
+      COD collection register: mark cash as Collected only after the order is Delivered and the amount has actually been received.
+      Non-COD payment records are read-only here. This page does not collect or process online payments.
+    </p>
+  </section>
+</main>
+
+<footer>© 2026 Man Mohan Dairy</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let allOrders = [];
+let currentUser = null;
+
+const $ = id => document.getElementById(id);
+
+const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[char]));
+}
+
+function showMessage(message, type = "success") {
+  const el = $("message");
+  el.textContent = message;
+  el.className = "message " + type;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function normaliseStatus(value) {
+  return String(value || "pending").trim().toLowerCase();
+}
+
+function normaliseMethod(value) {
+  const method = String(value || "cod").trim().toLowerCase();
+
+  if(["cod","cash on delivery","cash_on_delivery"].includes(method)) return "cod";
+  if(["cash","offline cash"].includes(method)) return "cash";
+  if(["upi"].includes(method)) return "upi";
+  if(["online","razorpay","card","netbanking"].includes(method)) return "online";
+
+  return "other";
+}
+
+function isPaid(order) {
+  return normaliseStatus(order.payment_status) === "paid";
+}
+
+function methodLabel(method) {
+  const labels = {
+    cod:"Cash on Delivery",
+    cash:"Cash",
+    upi:"UPI",
+    online:"Online",
+    other:"Other"
+  };
+
+  return labels[normaliseMethod(method)];
+}
+
+async function checkAdmin(user) {
+  const {data,error} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(error) throw error;
+
+  if(!data) {
+    throw new Error("This account is not authorised as an admin.");
+  }
+}
+
+async function loadOrders() {
+  $("paymentRows").innerHTML =
+    '<tr><td colspan="8" class="empty">Loading payment records...</td></tr>';
+
+  const {data,error} = await db
+    .from("orders")
+    .select("id,customer_id,total_amount,status,created_at,payment_method,payment_status,payment_collected_at")
+    .order("created_at",{ascending:false})
+    .limit(2000);
+
+  if(error) throw error;
+
+  allOrders = data || [];
+  renderPayments();
+}
+
+function isCODOrder(order) {
+  return normaliseMethod(order.payment_method) === "cod";
+}
+
+function updateSummary() {
+  // This page is the COD collection register. Other payment methods remain read-only.
+  const codOrders = allOrders.filter(isCODOrder);
+  const paid = codOrders.filter(isPaid);
+  const pending = codOrders.filter(order => !isPaid(order));
+
+  $("totalOrders").textContent = codOrders.length;
+  $("paidOrders").textContent = paid.length;
+
+  $("receivedAmount").textContent = money(
+    paid.reduce((sum,order) => sum + Number(order.total_amount || 0),0)
+  );
+
+  $("pendingAmount").textContent = money(
+    pending.reduce((sum,order) => sum + Number(order.total_amount || 0),0)
+  );
+}
+
+function renderPayments() {
+  const search = $("searchInput").value.trim().toLowerCase();
+  const statusFilter = $("statusFilter").value;
+  const methodFilter = $("methodFilter").value;
+
+  updateSummary();
+
+  const filtered = allOrders.filter(order => {
+    const status = normaliseStatus(order.payment_status);
+    const method = normaliseMethod(order.payment_method);
+
+    const matchesSearch =
+      String(order.id).toLowerCase().includes(search) ||
+      String(order.customer_id || "").toLowerCase().includes(search);
+
+    const matchesStatus =
+      statusFilter === "all" || status === statusFilter;
+
+    const matchesMethod =
+      methodFilter === "all" || method === methodFilter;
+
+    return matchesSearch && matchesStatus && matchesMethod;
+  });
+
+  if(!filtered.length) {
+    $("paymentRows").innerHTML =
+      '<tr><td colspan="8" class="empty">No payment records found.</td></tr>';
+    return;
+  }
+
+  $("paymentRows").innerHTML = filtered.map(order => {
+    const status = normaliseStatus(order.payment_status);
+    const method = normaliseMethod(order.payment_method);
+    const date = order.created_at
+      ? new Date(order.created_at).toLocaleDateString("en-IN")
+      : "—";
+
+    const statusClass = status === "paid"
+      ? "paid"
+      : status === "pending" ? "pending" : "other";
+
+    return `
+      <tr>
+        <td><strong>#${escapeHTML(order.id)}</strong></td>
+        <td>${escapeHTML(order.customer_id || "—")}</td>
+        <td>${escapeHTML(date)}</td>
+        <td>${escapeHTML(order.status || "—")}</td>
+        <td>${money(order.total_amount)}</td>
+        <td>
+          <span class="status ${statusClass}">
+            ${escapeHTML(status.toUpperCase())}
+          </span>
+        </td>
+        <td>${escapeHTML(methodLabel(method))}</td>
+        <td>
+          <div class="actions">
+            <select data-status="${escapeHTML(order.id)}" aria-label="COD collection status"
+              ${method !== "cod" ? "disabled" : ""}>
+              <option value="pending" ${status === "pending" ? "selected" : ""}>Pending</option>
+              <option value="paid" ${status === "paid" ? "selected" : ""}>Collected</option>
+            </select>
+
+            <span class="muted">${method === "cod" ? (status === "paid" ? "Collected" : "COD collection") : "Read only"}</span>
+
+            <button type="button" data-save="${escapeHTML(order.id)}"
+              ${method !== "cod" ? "disabled" : ""}>Save</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  $("paymentRows").querySelectorAll("[data-save]").forEach(button => {
+    button.addEventListener("click", () => {
+      savePayment(button.dataset.save,button);
+    });
+  });
+}
+
+async function savePayment(orderId,button) {
+  const statusSelect = $("paymentRows").querySelector(
+    `[data-status="${CSS.escape(String(orderId))}"]`
+  );
+
+  if(!statusSelect) return;
+
+  const newStatus = statusSelect.value;
+  if(!["paid","pending"].includes(newStatus)) return;
+
+  const selectedOrder = allOrders.find(
+    order => String(order.id) === String(orderId)
+  );
+  if(!selectedOrder) return;
+
+  if(!isCODOrder(selectedOrder)) {
+    showMessage("Only Cash on Delivery collections can be updated here. Other payment methods are read-only.", "error");
+    renderPayments();
+    return;
+  }
+
+  if(isPaid(selectedOrder) && newStatus === "pending" &&
+     !confirm("Revert the collected status for COD Order #" + orderId + "? Use this only to correct an earlier entry.")) {
+    renderPayments();
+    return;
+  }
+
+  if(newStatus === "paid" && String(selectedOrder.status || "").toLowerCase() !== "delivered") {
+    showMessage("Mark payment as Paid only after the order is Delivered.","error");
+    renderPayments();
+    return;
+  }
+
+  if(newStatus === "paid" && !confirm("Confirm that payment for Order #" + orderId + " has actually been received?")) {
+    renderPayments();
+    return;
+  }
+
+  if(!confirm("Save payment status for Order #" + orderId + "?\\n\\nStatus: " + newStatus.toUpperCase())) {
+    renderPayments();
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    const {data,error} = await db
+      .from("orders")
+      .update({
+        payment_status:newStatus === "paid" ? "Paid" : "Pending",
+        payment_collected_at:newStatus === "paid" ? new Date().toISOString() : null
+      })
+      .eq("id",orderId)
+      .select("id,payment_status,payment_collected_at")
+      .single();
+
+    if(error) throw error;
+    if(!data) throw new Error("Payment record was not updated.");
+
+    selectedOrder.payment_status = data.payment_status;
+    selectedOrder.payment_collected_at = data.payment_collected_at;
+    renderPayments();
+    showMessage("Payment status saved for Order #" + orderId + ".");
+
+  } catch(error) {
+    showMessage(error.message || "Unable to update payment status.","error");
+    button.disabled = false;
+    button.textContent = "Save";
+  }
+}
+
+async function openAdmin(user) {
+  currentUser = user;
+
+  await checkAdmin(user);
+
+  $("loginSection").hidden = true;
+  $("paymentApp").hidden = false;
+
+  await loadOrders();
+}
+
+$("loginForm").addEventListener("submit",async event => {
+  event.preventDefault();
+
+  $("loginButton").disabled = true;
+  $("loginButton").textContent = "Signing in...";
+  $("loginMessage").textContent = "";
+
+  try {
+    const {data,error} = await db.auth.signInWithPassword({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+
+    if(error) throw error;
+
+    await openAdmin(data.user);
+
+  } catch(error) {
+    $("loginMessage").textContent =
+      error.message || "Login failed.";
+
+    $("loginButton").disabled = false;
+    $("loginButton").textContent = "Sign In";
+  }
+});
+
+$("searchInput").addEventListener("input",renderPayments);
+$("statusFilter").addEventListener("change",renderPayments);
+$("methodFilter").addEventListener("change",renderPayments);
+
+$("refreshButton").addEventListener("click",async () => {
+  $("refreshButton").disabled = true;
+  $("refreshButton").textContent = "Refreshing...";
+
+  try {
+    await loadOrders();
+    showMessage("Payment records refreshed.");
+  } catch(error) {
+    showMessage(error.message || "Unable to refresh records.","error");
+  } finally {
+    $("refreshButton").disabled = false;
+    $("refreshButton").textContent = "↻ Refresh Records";
+  }
+});
+
+async function initialise() {
+  try {
+    const {data,error} = await db.auth.getSession();
+
+    if(error) throw error;
+
+    if(data.session) {
+      await openAdmin(data.session.user);
+    }
+
+  } catch(error) {
+    $("loginMessage").textContent =
+      error.message || "Unable to load admin session.";
+
+    $("loginSection").hidden = false;
+    $("paymentApp").hidden = true;
+  }
+}
+
+initialise();
+</script>
+
+</body>
+</html>

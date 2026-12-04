@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#174b35">
+<title>Customer Notifications | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:#26352c;font-family:Arial,sans-serif}
+header{background:#174b35;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0}header a{color:white;text-decoration:none}
+main{max-width:1200px;margin:25px auto;padding:0 15px}
+.card,.stat{background:#fff;border:1px solid #e4ebe5;border-radius:12px;padding:18px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.stat span{font-size:13px;color:#68786d}.stat strong{display:block;font-size:25px;color:#174b35;margin-top:8px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+input,select{width:100%;padding:11px;border:1px solid #d5ded7;border-radius:8px;background:#fff;font-size:14px}
+button{padding:10px 14px;border:0;border-radius:8px;background:#174b35;color:#fff;font-weight:bold;cursor:pointer}
+button.secondary{background:#64746a}button:disabled{opacity:.5;cursor:not-allowed}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:780px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e9eeea;font-size:14px;vertical-align:top}
+th{background:#f4f8f4;color:#415348}.muted{font-size:12px;color:#748078}.pill{display:inline-block;border-radius:20px;padding:5px 9px;background:#edf2ee;color:#415348;font-size:12px;font-weight:bold}
+.unread{background:#fff3cd;color:#805b00}.read{background:#dcf5e5;color:#17653b}
+.message{margin:12px 0;font-size:14px;overflow-wrap:anywhere}.error{color:#b42318}.success{color:#167447}
+.empty{text-align:center;color:#78847c;padding:22px}.notice-message{max-width:360px;white-space:normal;overflow-wrap:anywhere}
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px}
+.trend-list{display:grid;gap:10px;margin:12px 0}
+.trend-row{display:grid;grid-template-columns:105px 1fr 42px;gap:10px;align-items:center;font-size:13px}
+.trend-track{height:12px;border-radius:20px;background:#edf2ee;overflow:hidden}
+.trend-fill{height:100%;border-radius:20px;background:#28734e;min-width:0}
+.trend-value{text-align:right;font-weight:bold;color:#174b35}
+.report-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0}.report-controls>div{min-width:160px;flex:1}.report-table{min-width:650px}
+.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}.health-item{border:1px solid #e4ebe5;border-radius:10px;padding:14px;background:#fbfdfb}.health-item span{display:block;color:#68786d;font-size:13px}.health-item strong{display:block;font-size:22px;margin-top:7px;color:#174b35}.health-status{display:inline-block;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:bold;background:#edf2ee;color:#415348}.health-good{background:#dcf5e5;color:#17653b}.health-watch{background:#fff3cd;color:#805b00}.health-critical{background:#fde8e7;color:#b42318}
+@media(max-width:480px){.trend-row{grid-template-columns:82px 1fr 32px;gap:7px}}
+
+@media(max-width:600px){header{padding:15px}.card,.stat{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Man Mohan Dairy — Customer Notifications</h1>
+  <nav><a href="index.html">← Admin Dashboard</a></nav>
+</header>
+<main>
+  <div class="stats">
+    <article class="stat"><span>Notifications Loaded</span><strong id="totalCount">—</strong></article>
+    <article class="stat"><span>Unread</span><strong id="unreadCount">—</strong></article>
+    <article class="stat"><span>Read</span><strong id="readCount">—</strong></article>
+  </div>
+  <section class="card">
+    <h2>Push Device Registrations</h2>
+    <p class="muted">Shows devices that customers have registered for browser push notifications. This confirms registration only, not that a notification was successfully displayed on a device.</p>
+    <div class="stats">
+      <article class="stat"><span>Registered Devices</span><strong id="pushDeviceCount">—</strong></article>
+      <article class="stat"><span>Customers with Push Enabled</span><strong id="pushCustomerCount">—</strong></article>
+      <article class="stat"><span>Latest Registration Update</span><strong id="pushLatestUpdate" style="font-size:16px">—</strong></article>
+    </div>
+    <p id="pushStatus" class="message muted" role="status">Loading device registrations...</p>
+  </section>
+  <section class="card">
+    <h2>Push Delivery Health — Last 24 Hours</h2>
+    <p class="muted">Based on recorded provider outcomes. Acceptance does not confirm that a notification was displayed or read.</p>
+    <div class="health-grid">
+      <div class="health-item"><span>Device Attempts</span><strong id="healthAttempts">—</strong></div>
+      <div class="health-item"><span>Accepted Requests</span><strong id="healthSent">—</strong></div>
+      <div class="health-item"><span>Failed / Expired</span><strong id="healthFailed">—</strong></div>
+      <div class="health-item"><span>Failure Rate</span><strong id="healthRate">—</strong></div>
+      <div class="health-item"><span>No-device Events</span><strong id="healthNoDevices">—</strong></div>
+      <div class="health-item"><span>Latest Delivery Log</span><strong id="healthLastLog" style="font-size:15px">—</strong></div>
+    </div>
+    <p><span id="pushHealthStatus" class="health-status">Loading</span></p>
+    <p id="healthAdvice" class="muted">Loading delivery health...</p>
+  </section>
+
+  <section class="card">
+    <h2>Push Notification Analytics</h2>
+    <p class="muted">Summary of the latest 500 delivery records currently loaded below. These figures measure provider request outcomes, not customer opens or views.</p>
+    <div class="stats">
+      <article class="stat"><span>Fully Sent Events</span><strong id="analyticsSent">—</strong></article>
+      <article class="stat"><span>Partially Sent Events</span><strong id="analyticsPartial">—</strong></article>
+      <article class="stat"><span>Failed Events</span><strong id="analyticsFailed">—</strong></article>
+      <article class="stat"><span>No Device Events</span><strong id="analyticsNoDevices">—</strong></article>
+    </div>
+    <h3>Last 7 Days — Push Attempts</h3>
+    <div id="deliveryTrend" aria-label="Push delivery attempts over the last seven days">
+      <p class="muted">Analytics will appear when delivery logs are available.</p>
+    </div>
+    <p id="analyticsNote" class="muted">Waiting for delivery data.</p>
+  </section>
+  <section class="card">
+    <h2>Push Notification Failure Alerts</h2>
+    <p class="muted">Highlights recent partial, failed, expired, and no-device delivery outcomes from the latest 500 recorded events. This is an in-dashboard alert, not an email or SMS alert.</p>
+    <p id="failureAlertSummary" class="message muted" role="status">Loading failure alerts...</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Customer ID</th><th>Notification ID</th><th>Result</th><th>Failed</th><th>Expired</th><th>Details</th></tr></thead>
+        <tbody id="failureAlertRows"><tr><td colspan="7" class="empty">Loading alerts...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Automatic Push Retry Queue</h2>
+    <p class="muted">Shows notifications waiting for automatic retry, currently processing, completed, or permanently failed. The scheduler checks for due retries every minute.</p>
+    <div class="stats">
+      <article class="stat"><span>Pending</span><strong id="retryPending">—</strong></article>
+      <article class="stat"><span>Processing</span><strong id="retryProcessing">—</strong></article>
+      <article class="stat"><span>Completed</span><strong id="retryCompleted">—</strong></article>
+      <article class="stat"><span>Failed / Cancelled</span><strong id="retryFailed">—</strong></article>
+    </div>
+    <p id="retryQueueMessage" class="message muted" role="status">Loading retry queue...</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Created</th><th>Customer ID</th><th>Notification ID</th><th>Attempts</th><th>Next Retry</th><th>Status</th><th>Last Error</th></tr></thead>
+        <tbody id="retryQueueRows"><tr><td colspan="7" class="empty">Loading retry jobs...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Push Delivery Logs</h2>
+    <p class="muted">Aggregate send results recorded by the push service. “Sent” means the browser push service accepted the request; it does not prove the notification was displayed or read.</p>
+    <div class="stats">
+      <article class="stat"><span>Recent Attempts Loaded</span><strong id="deliveryLogCount">—</strong></article>
+      <article class="stat"><span>Requests Accepted (loaded)</span><strong id="deliverySentCount">—</strong></article>
+      <article class="stat"><span>Failed / Expired (loaded)</span><strong id="deliveryFailedCount">—</strong></article>
+    </div>
+    <div class="filters" style="margin:12px 0">
+      <div><label for="deliverySearch">Search delivery logs</label><input id="deliverySearch" type="search" placeholder="Customer ID or notification ID"></div>
+      <div><label for="deliveryStatus">Delivery result</label><select id="deliveryStatus"><option value="">All results</option><option value="sent">Sent</option><option value="partial">Partial</option><option value="failed">Failed</option><option value="expired">Expired</option><option value="no_devices">No devices</option></select></div>
+      <div style="display:flex;gap:8px;align-items:end"><button id="exportDeliveryCsv" class="secondary" type="button">Export Logs CSV</button></div>
+    </div>
+    <p id="deliveryLogMessage" class="message muted" role="status">Loading delivery logs...</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Customer ID</th><th>Notification ID</th><th>Attempted</th><th>Sent</th><th>Failed</th><th>Expired</th><th>Result</th><th>Details</th></tr></thead>
+        <tbody id="deliveryLogRows"><tr><td colspan="9" class="empty">Loading delivery logs...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Notification History</h2>
+    <p class="muted">Read-only customer notification log. Customer read/unread settings are not changed from this page.</p>
+    <div class="filters">
+      <div><label for="search">Search customer / order / message</label><input id="search" type="search" placeholder="Name, phone, order ID or text"></div>
+      <div><label for="status">Read status</label><select id="status"><option value="">All</option><option value="unread">Unread</option><option value="read">Read</option></select></div>
+      <div><label for="kind">Notification type</label><select id="kind"><option value="">All types</option><option value="Order Confirmed">Order Confirmed</option><option value="Order Cancelled">Order Cancelled</option><option value="Order Delivered">Order Delivered</option></select></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="exportCsv" class="secondary" type="button">Export Filtered CSV</button><button id="refresh" type="button">↻ Refresh</button></div>
+    </div>
+    <p id="message" class="message" role="status"></p>
+  </section>
+  <section class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Customer</th><th>Order</th><th>Notification</th><th>Message</th><th>Read status</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="empty">Loading notifications...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span id="pageInfo" class="muted">—</span>
+      <div><button id="previous" class="secondary" type="button" disabled>Previous</button> <button id="next" type="button" disabled>Next</button></div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const SUPABASE_URL="https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY="sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const PAGE_SIZE=50;
+let rows=[],profiles={},page=0,channel=null,deliveryLogs=[],retryJobs=[];
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+function date(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-IN");}
+function say(t,bad=false){$("message").textContent=t;$("message").className="message "+(bad?"error":"success");}
+async function checkAdmin(){
+ const {data:{session},error}=await db.auth.getSession();
+ if(error||!session){location.href="index.html";return false;}
+ const {data,error:adminError}=await db.from("admin_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
+ if(adminError||!data){alert("Admin access required.");await db.auth.signOut();location.href="index.html";return false;}
+ return true;
+}
+async function load(){
+ $("refresh").disabled=true;say("Loading notification history...");
+ try{
+  const {data,error}=await db.from("notifications").select("id,user_id,order_id,title,message,is_read,created_at").order("created_at",{ascending:false}).limit(1000);
+  if(error)throw error;
+  rows=data||[];
+  profiles={};
+  const ids=[...new Set(rows.map(r=>r.user_id).filter(Boolean))];
+  for(let i=0;i<ids.length;i+=400){
+   const {data:p,error:pe}=await db.from("customer_profiles").select("user_id,full_name,phone,city").in("user_id",ids.slice(i,i+400));
+   if(pe)throw pe;
+   (p||[]).forEach(x=>profiles[x.user_id]=x);
+  }
+  page=0;render();say("Notification history updated.");
+  await loadPushRegistrations();
+  await loadDeliveryLogs();
+  await loadRetryQueue();
+ }catch(e){say("Could not load notifications: "+(e.message||e),true);$("rows").innerHTML='<tr><td colspan="6" class="empty">Unable to load notification history.</td></tr>';}
+ finally{$("refresh").disabled=false;}
+}
+
+async function loadPushRegistrations(){
+ const status=$("pushStatus");
+ try{
+  const {data,error}=await db.from("push_subscriptions")
+   .select("user_id,updated_at")
+   .order("updated_at",{ascending:false})
+   .limit(5000);
+  if(error)throw error;
+  const list=data||[];
+  const users=new Set(list.map(x=>x.user_id).filter(Boolean));
+  $("pushDeviceCount").textContent=list.length.toLocaleString("en-IN");
+  $("pushCustomerCount").textContent=users.size.toLocaleString("en-IN");
+  $("pushLatestUpdate").textContent=list.length?date(list[0].updated_at):"No registrations";
+  status.textContent=list.length
+   ?"Registration data updated. Expired devices are removed automatically when the push service receives a 404/410 response."
+   :"No customer devices are registered yet.";
+  status.className="message muted";
+ }catch(e){
+  $("pushDeviceCount").textContent="—";
+  $("pushCustomerCount").textContent="—";
+  $("pushLatestUpdate").textContent="—";
+  status.textContent="Device registration data is unavailable. Apply the admin read-access SQL migration, then refresh. ("+(e.message||e)+")";
+  status.className="message error";
+ }
+}
+
+
+
+async function loadRetryQueue(){
+ const message=$("retryQueueMessage");
+ try{
+  const {data,error}=await db.from("push_retry_queue")
+   .select("id,notification_id,user_id,attempt_count,max_attempts,next_attempt_at,status,last_error,created_at,updated_at")
+   .order("created_at",{ascending:false}).limit(200);
+  if(error)throw error;
+  retryJobs=data||[];
+  const count=status=>retryJobs.filter(r=>r.status===status).length;
+  $("retryPending").textContent=count("pending").toLocaleString("en-IN");
+  $("retryProcessing").textContent=count("processing").toLocaleString("en-IN");
+  $("retryCompleted").textContent=count("completed").toLocaleString("en-IN");
+  $("retryFailed").textContent=(count("failed")+count("cancelled")).toLocaleString("en-IN");
+  $("retryQueueRows").innerHTML=retryJobs.length?retryJobs.map(r=>{
+   const cls=r.status==="completed"?"read":(r.status==="pending"||r.status==="processing"?"unread":"");
+   return '<tr><td>'+esc(date(r.created_at))+'</td><td>'+esc(r.user_id||"—")+'</td><td>'+esc(r.notification_id||"—")+'</td><td>'+Number(r.attempt_count||0)+' / '+Number(r.max_attempts||3)+'</td><td>'+esc(date(r.next_attempt_at))+'</td><td><span class="pill '+cls+'">'+esc(r.status||"unknown")+'</span></td><td>'+esc(r.last_error||"—")+'</td></tr>';
+  }).join(""):'<tr><td colspan="7" class="empty">No retry jobs recorded yet.</td></tr>';
+  message.textContent="Loaded "+retryJobs.length+" retry jobs (maximum 200).";
+  message.className="message muted";
+ }catch(e){
+  ["retryPending","retryProcessing","retryCompleted","retryFailed"].forEach(id=>$(id).textContent="—");
+  $("retryQueueRows").innerHTML='<tr><td colspan="7" class="empty">Retry queue is unavailable.</td></tr>';
+  message.textContent="Could not load retry queue. ("+(e.message||e)+")";
+  message.className="message error";
+ }
+}
+\nasync function loadDeliveryLogs(){
+ const message=$("deliveryLogMessage");
+ try{
+  const {data,error}=await db.from("push_delivery_logs")
+   .select("id,notification_id,user_id,attempted,sent,failed,expired,status,error_summary,created_at")
+   .order("created_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  deliveryLogs=data||[];
+  renderFailureAlerts();
+  renderDeliveryAnalytics();
+  $("deliveryLogCount").textContent=deliveryLogs.length.toLocaleString("en-IN");
+  $("deliverySentCount").textContent=deliveryLogs.reduce((n,r)=>n+Number(r.sent||0),0).toLocaleString("en-IN");
+  $("deliveryFailedCount").textContent=deliveryLogs.reduce((n,r)=>n+Number(r.failed||0)+Number(r.expired||0),0).toLocaleString("en-IN");
+  renderDeliveryLogs();
+  message.textContent="Loaded the latest "+deliveryLogs.length+" delivery log entries (maximum 500).";
+  message.className="message muted";
+ }catch(e){
+  deliveryLogs=[];
+  $("deliveryLogCount").textContent="—";$("deliverySentCount").textContent="—";$("deliveryFailedCount").textContent="—";
+  $("deliveryLogRows").innerHTML='<tr><td colspan="9" class="empty">Delivery logs are not available.</td></tr>';
+  message.textContent="Delivery logs could not be loaded. Check the table and admin read policy. ("+(e.message||e)+")";
+  message.className="message error";
+ }
+}
+function renderFailureAlerts(){
+ const alertRows=deliveryLogs.filter(r=>["partial","failed","expired","no_devices"].includes(r.status));
+ const recent=alertRows.slice(0,20);
+ const summary=$("failureAlertSummary");
+ if(!alertRows.length){
+  summary.textContent="No delivery failures or device-registration gaps found in the latest "+deliveryLogs.length+" loaded records.";
+  summary.className="message success";
+ }else{
+  const hard=deliveryLogs.filter(r=>["failed","expired"].includes(r.status)).length;
+  const partial=deliveryLogs.filter(r=>r.status==="partial").length;
+  const noDevices=deliveryLogs.filter(r=>r.status==="no_devices").length;
+  summary.textContent=alertRows.length+" alert events in the latest "+deliveryLogs.length+" records: "+hard+" failed/expired, "+partial+" partial, "+noDevices+" with no registered devices.";
+  summary.className="message error";
+ }
+ $("failureAlertRows").innerHTML=recent.length?recent.map(r=>
+  '<tr><td>'+esc(date(r.created_at))+'</td><td>'+esc(r.user_id||"—")+'</td><td>'+esc(r.notification_id||"—")+'</td><td><span class="pill unread">'+esc(String(r.status||"unknown").replace("_"," "))+'</span></td><td>'+Number(r.failed||0)+'</td><td>'+Number(r.expired||0)+'</td><td>'+esc(r.error_summary||"—")+'</td></tr>'
+ ).join(""):'<tr><td colspan="7" class="empty">No alerts to display.</td></tr>';
+}
+function getPushReportRows(){
+ const period=$("reportPeriod").value;
+ const now=new Date();now.setHours(23,59,59,999);
+ const cutoff=new Date();cutoff.setHours(0,0,0,0);
+ if(period!=="all")cutoff.setDate(cutoff.getDate()-Number(period)+1);
+ const selected=deliveryLogs.filter(r=>{
+  if(!r.created_at)return false;
+  const d=new Date(r.created_at);
+  return !Number.isNaN(d.getTime())&&(period==="all"||d>=cutoff);
+ });
+ const grouped=new Map();
+ selected.forEach(r=>{
+  const d=new Date(r.created_at);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  if(!grouped.has(key))grouped.set(key,{date:key,attempts:0,sent:0,failed:0,expired:0,noDevices:0});
+  const item=grouped.get(key);
+  item.attempts+=Number(r.attempted||0);item.sent+=Number(r.sent||0);
+  item.failed+=Number(r.failed||0);item.expired+=Number(r.expired||0);
+  if(r.status==="no_devices")item.noDevices++;
+ });
+ return {selected,days:[...grouped.values()].sort((a,b)=>b.date.localeCompare(a.date))};
+}
+function renderPushPerformanceReport(){
+ const {selected,days}=getPushReportRows();
+ const total=key=>selected.reduce((n,r)=>n+Number(r[key]||0),0);
+ const attempts=total("attempted"),sent=total("sent"),failed=total("failed")+total("expired");
+ $("reportAttempts").textContent=attempts.toLocaleString("en-IN");
+ $("reportSent").textContent=sent.toLocaleString("en-IN");
+ $("reportFailed").textContent=failed.toLocaleString("en-IN");
+ $("reportRate").textContent=attempts?(sent/attempts*100).toFixed(1)+"%":"N/A";
+ $("reportMessage").textContent=selected.length+" delivery events included from the latest "+deliveryLogs.length+" loaded records. Acceptance rate = accepted requests ÷ device attempts.";
+ $("pushReportRows").innerHTML=days.length?days.map(d=>{
+  const rate=d.attempts?(d.sent/d.attempts*100).toFixed(1)+"%":"N/A";
+  return '<tr><td>'+esc(d.date)+'</td><td>'+d.attempts+'</td><td>'+d.sent+'</td><td>'+d.failed+'</td><td>'+d.expired+'</td><td>'+rate+'</td><td>'+d.noDevices+'</td></tr>';
+ }).join(""):'<tr><td colspan="7" class="empty">No delivery events in this report period.</td></tr>';
+}
+function exportPushPerformanceReport(){
+ const {selected,days}=getPushReportRows();
+ if(!selected.length){$("reportMessage").textContent="No delivery records available for this report period.";return;}
+ const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const header=["Date","Attempts","Accepted","Failed","Expired","Acceptance Rate","No-device Events"];
+ const lines=[header,...days.map(d=>[d.date,d.attempts,d.sent,d.failed,d.expired,d.attempts?(d.sent/d.attempts*100).toFixed(1)+"%":"N/A",d.noDevices])].map(row=>row.map(quote).join(","));
+ const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="man-mohan-dairy-push-performance-"+$("reportPeriod").value+"-"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("reportMessage").textContent="Exported "+days.length+" daily performance rows to CSV.";
+}
+function renderPushHealth(){
+ const now=Date.now(),cutoff=now-24*60*60*1000;
+ const recent=deliveryLogs.filter(r=>r.created_at&&new Date(r.created_at).getTime()>=cutoff);
+ const sum=(key,list=recent)=>list.reduce((n,r)=>n+Number(r[key]||0),0);
+ const attempts=sum("attempted"),sent=sum("sent"),failed=sum("failed")+sum("expired");
+ const noDevices=recent.filter(r=>r.status==="no_devices").length;
+ const rate=attempts?failed/attempts*100:null;
+ $("healthAttempts").textContent=attempts.toLocaleString("en-IN");
+ $("healthSent").textContent=sent.toLocaleString("en-IN");
+ $("healthFailed").textContent=failed.toLocaleString("en-IN");
+ $("healthRate").textContent=rate===null?"N/A":rate.toFixed(1)+"%";
+ $("healthNoDevices").textContent=noDevices.toLocaleString("en-IN");
+ $("healthLastLog").textContent=deliveryLogs.length?date(deliveryLogs[0].created_at):"No logs";
+ const badge=$("pushHealthStatus"),advice=$("healthAdvice");
+ badge.className="health-status";
+ if(!deliveryLogs.length){
+  badge.textContent="NO DATA";advice.textContent="No delivery records are available yet. Health cannot be assessed until the push service records an attempt.";return;
+ }
+ if(!attempts){
+  badge.textContent="NO RECENT ATTEMPTS";badge.classList.add("health-watch");
+  advice.textContent="No device delivery attempts were recorded in the last 24 hours. Check whether notifications were generated and whether customers have registered devices.";return;
+ }
+ if(rate>=20){
+  badge.textContent="CRITICAL";badge.classList.add("health-critical");
+  advice.textContent="The 24-hour failed/expired request rate is high. Review the Failure Alerts and error details, then check the push service configuration.";
+ }else if(rate>=5||noDevices>0){
+  badge.textContent="NEEDS ATTENTION";badge.classList.add("health-watch");
+  advice.textContent="Some delivery issues or customers without registered devices were found. Review the latest failure alerts and device registrations.";
+ }else{
+  badge.textContent="HEALTHY";badge.classList.add("health-good");
+  advice.textContent="The recorded 24-hour delivery failure rate is below 5%. Provider acceptance does not confirm that notifications were displayed or read.";
+ }
+}
+function renderDeliveryAnalytics(){
+ renderPushHealth();
+ const count=status=>deliveryLogs.filter(r=>r.status===status).length;
+ $("analyticsSent").textContent=count("sent").toLocaleString("en-IN");
+ $("analyticsPartial").textContent=count("partial").toLocaleString("en-IN");
+ $("analyticsFailed").textContent=count("failed").toLocaleString("en-IN")+ " / "+count("expired").toLocaleString("en-IN")+" expired";
+ $("analyticsNoDevices").textContent=count("no_devices").toLocaleString("en-IN");
+ const days=[];
+ for(let i=6;i>=0;i--){
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  days.push({key,label:d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric"}),count:0});
+ }
+ const byDay=new Map(days.map(d=>[d.key,d]));
+ deliveryLogs.forEach(r=>{
+  if(!r.created_at)return;
+  const d=new Date(r.created_at);
+  if(Number.isNaN(d.getTime()))return;
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const item=byDay.get(key);if(item)item.count+=Number(r.attempted||0);
+ });
+ const max=Math.max(1,...days.map(d=>d.count));
+ $("deliveryTrend").innerHTML='<div class="trend-list">'+days.map(d=>
+  '<div class="trend-row"><span>'+esc(d.label)+'</span><div class="trend-track"><div class="trend-fill" style="width:'+Math.round(d.count/max*100)+'%"></div></div><span class="trend-value">'+d.count+'</span></div>'
+ ).join("")+'</div>';
+ $("analyticsNote").textContent="Based on "+deliveryLogs.length+" loaded records. Daily totals count device delivery attempts.";
+}
+function filteredDeliveryLogs(){
+ const q=$("deliverySearch").value.trim().toLowerCase();
+ const status=$("deliveryStatus").value;
+ return deliveryLogs.filter(r=>{
+  const hay=[r.user_id,r.notification_id,r.error_summary,r.status].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(!status||r.status===status);
+ });
+}
+function renderDeliveryLogs(){
+ const list=filteredDeliveryLogs();
+ $("deliveryLogRows").innerHTML=list.length?list.map(r=>{
+  const status=String(r.status||"unknown");
+  const cls=status==="sent"?"read":(status==="partial"?"unread":"");
+  return '<tr><td>'+esc(date(r.created_at))+'</td><td>'+esc(r.user_id||"—")+'</td><td>'+esc(r.notification_id||"—")+'</td><td>'+Number(r.attempted||0)+'</td><td>'+Number(r.sent||0)+'</td><td>'+Number(r.failed||0)+'</td><td>'+Number(r.expired||0)+'</td><td><span class="pill '+cls+'">'+esc(status.replace("_"," "))+'</span></td><td>'+esc(r.error_summary||"—")+'</td></tr>';
+ }).join(""):'<tr><td colspan="9" class="empty">No delivery logs match these filters.</td></tr>';
+}
+function exportDeliveryLogsCsv(){
+ const list=filteredDeliveryLogs();
+ if(!list.length){$("deliveryLogMessage").textContent="No delivery logs to export.";return;}
+ const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const header=["Date","Customer ID","Notification ID","Attempted","Sent","Failed","Expired","Status","Details"];
+ const lines=[header,...list.map(r=>[date(r.created_at),r.user_id,r.notification_id,r.attempted,r.sent,r.failed,r.expired,r.status,r.error_summary])].map(row=>row.map(quote).join(","));
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="man-mohan-dairy-push-delivery-logs-"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("deliveryLogMessage").textContent="Exported "+list.length+" filtered delivery log entries.";
+}
+function filtered(){
+ const q=$("search").value.trim().toLowerCase(),s=$("status").value,k=$("kind").value;
+ return rows.filter(r=>{
+  const p=profiles[r.user_id]||{};
+  const hay=[p.full_name,p.phone,p.city,r.user_id,r.order_id,r.title,r.message].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(!s||(s==="read"?r.is_read:!r.is_read))&&(!k||r.title===k);
+ });
+}
+function render(){
+ const unread=rows.filter(r=>!r.is_read).length;
+ $("totalCount").textContent=rows.length.toLocaleString("en-IN");
+ $("unreadCount").textContent=unread.toLocaleString("en-IN");
+ $("readCount").textContent=(rows.length-unread).toLocaleString("en-IN");
+ const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
+ page=Math.min(page,pages-1);
+ const shown=list.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+ $("rows").innerHTML=shown.length?shown.map(r=>{
+  const p=profiles[r.user_id]||{};
+  return '<tr><td>'+esc(date(r.created_at))+'</td><td><strong>'+esc(p.full_name||"Customer")+'</strong><div class="muted">'+esc(p.phone||"Phone unavailable")+'</div><div class="muted">'+esc(p.city||"")+'</div></td><td>'+(r.order_id?'#'+esc(r.order_id):"—")+'</td><td>'+esc(r.title||"Notification")+'</td><td><div class="notice-message">'+esc(r.message||"")+'</div></td><td><span class="pill '+(r.is_read?"read":"unread")+'">'+(r.is_read?"Read":"Unread")+'</span></td></tr>';
+ }).join(""):'<tr><td colspan="6" class="empty">No matching notifications found.</td></tr>';
+ $("pageInfo").textContent='Showing '+(list.length?page*PAGE_SIZE+1:0)+'–'+Math.min((page+1)*PAGE_SIZE,list.length)+' of '+list.length+' matching notifications · Latest 1,000 loaded';
+ $("previous").disabled=page===0;$("next").disabled=page>=pages-1;
+}
+["search","status","kind"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",()=>{page=0;render();}));
+["deliverySearch","deliveryStatus"].forEach(id=>$(id).addEventListener(id==="deliverySearch"?"input":"change",renderDeliveryLogs));
+$("exportDeliveryCsv").addEventListener("click",exportDeliveryLogsCsv);\n
+$("previous").addEventListener("click",()=>{page=Math.max(0,page-1);render();});
+$("next").addEventListener("click",()=>{page++;render();});
+
+function exportFilteredCsv(){
+ const list=filtered();
+ if(!list.length){say("There are no matching notifications to export.",true);return;}
+ const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const header=["Date","Customer","Phone","City","Order ID","Notification","Message","Read Status","User ID"];
+ const lines=[header,...list.map(r=>{
+  const p=profiles[r.user_id]||{};
+  return [date(r.created_at),p.full_name||"Customer",p.phone||"",p.city||"",r.order_id||"",r.title||"",r.message||"",r.is_read?"Read":"Unread",r.user_id||""];
+ })].map(row=>row.map(quote).join(","));
+ const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="man-mohan-dairy-notifications-"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ say("Exported "+list.length+" filtered notifications to CSV.");
+}
+$("exportCsv").addEventListener("click",exportFilteredCsv);
+
+$("refresh").addEventListener("click",load);
+function startRealtime(){
+ if(channel)db.removeChannel(channel);
+ channel=db.channel("admin-customer-notification-history")
+  .on("postgres_changes",{event:"*",schema:"public",table:"notifications"},()=>load())
+  .on("postgres_changes",{event:"*",schema:"public",table:"push_subscriptions"},()=>loadPushRegistrations())
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"push_delivery_logs"},()=>loadDeliveryLogs())
+  .on("postgres_changes",{event:"*",schema:"public",table:"push_retry_queue"},()=>loadRetryQueue())
+  .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")say("Live updates unavailable. Use Refresh to reload.",true);});
+}
+async function init(){if(!await checkAdmin())return;await load();startRealtime();}
+init();
+</script>
+</body>
+</html>

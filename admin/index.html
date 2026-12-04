@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174b35">
+  <title>Man Mohan Dairy | Admin Panel</title>
+  <link rel="stylesheet" href="admin.css?v=13">
+
+  <style>
+    .analytics-section{margin-top:25px}
+    .analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin:18px 0}
+    .analytics-card{background:#fff;border:1px solid #e4ebe5;border-radius:12px;padding:18px}
+    .analytics-card span{display:block;color:#68786d;font-size:13px;margin-bottom:10px}
+    .analytics-card strong{font-size:25px;color:#174b35;overflow-wrap:anywhere}
+    .analytics-card small{display:block;color:#87938b;margin-top:7px}
+    .analytics-panel{background:#fff;border:1px solid #e4ebe5;border-radius:12px;padding:20px;margin:18px 0}
+    .analytics-panel h3{margin:0 0 16px;color:#174b35}
+    .analytics-chart{display:flex;align-items:flex-end;gap:10px;height:190px;padding:12px 5px 0;border-bottom:1px solid #dce5de}
+    .chart-column{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px}
+    .chart-bar-wrap{height:145px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+    .chart-bar{width:min(42px,75%);min-height:3px;background:#39845b;border-radius:6px 6px 0 0;position:relative}
+    .chart-bar.zero{background:#e5ece7}
+    .chart-value{font-size:10px;color:#53645a;white-space:nowrap}
+    .chart-label{font-size:11px;color:#68786d;white-space:nowrap}
+    .analytics-legend{font-size:12px;color:#68786d;margin-top:12px}
+    .analytics-empty{padding:18px;text-align:center;color:#78847c}
+    .analytics-table{width:100%;border-collapse:collapse}
+    .analytics-table th,.analytics-table td{padding:12px;text-align:left;border-bottom:1px solid #e7ece8;font-size:14px}
+    .analytics-table th{background:#f5f8f5}
+    .analytics-note{font-size:12px;color:#78847c;line-height:1.5;margin-top:12px}
+    .stock-alert-list{display:grid;gap:10px}
+    .stock-alert-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e7ece8;border-radius:10px;background:#fff}
+    .stock-alert-name{font-weight:700;color:#263b2e}
+    .stock-alert-meta{font-size:12px;color:#78847c;margin-top:4px}
+    .stock-alert-status{font-size:12px;font-weight:700;padding:6px 9px;border-radius:20px;white-space:nowrap}
+    .stock-alert-status.out{background:#fde8e7;color:#b42318}
+    .stock-alert-status.low{background:#fff3d6;color:#946200}
+    .stock-alert-status.ok{background:#e8f4ec;color:#24633d}
+    .stock-alert-link{display:inline-block;margin-top:12px;color:#174b35;font-weight:700;text-decoration:none}
+    @media(max-width:600px){
+      .analytics-panel{padding:14px}
+      .analytics-card strong{font-size:22px}
+      .analytics-chart{gap:5px}
+      .chart-label{font-size:10px}
+      .chart-value{font-size:9px}
+      .stock-alert-row{align-items:flex-start}
+    }
+  </style>
+</head>
+
+<body>
+
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-logo">MM</div>
+      <p class="eyebrow">MAN MOHAN DAIRY</p>
+      <h1>Admin Login</h1>
+      <p>Sign in with your authorised administrator account.</p>
+
+      <form id="loginForm">
+        <label for="adminEmail">Email Address</label>
+        <input id="adminEmail" type="email" autocomplete="username" required>
+
+        <label for="adminPassword">Password</label>
+        <input id="adminPassword" type="password"
+          autocomplete="current-password" required>
+
+        <button type="submit" id="loginButton">Sign In</button>
+      </form>
+
+      <p id="loginMessage" class="message" role="status"></p>
+    </div>
+  </section>
+
+  <div id="adminApp" class="admin-app" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">MM</div>
+        <div>
+          <strong>MAN MOHAN</strong>
+          <small>DAIRY ADMIN</small>
+        </div>
+      </div>
+
+      <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-expanded="false" aria-controls="adminNavigation"><span aria-hidden="true">☰</span><span>Menu</span></button>
+
+      <nav class="navigation" id="adminNavigation">
+        <a href="index.html" class="active">Dashboard</a>
+        <a href="products.html">Products</a>
+        <a href="orders.html">Orders</a>
+        <a href="customer-management.html">Customers</a>
+        <a href="customer-management.html">Customer Management</a>
+        <a href="subscriptions.html">Customer Subscriptions</a>
+        <a href="customer-feedback.html">Customer Feedback</a>
+        <a href="customer-reports.html">Customer Reports</a>
+        <a href="notifications.html">Customer Notifications</a>
+        <a href="support.html">Customer Support Inbox</a>
+        <a href="payment-tracking.html">Payment Tracking</a>
+        <a href="farmer-payments.html">Farmer Payments</a>
+        <a href="farmer-ledger.html">Farmer Ledger</a>
+        <a href="farmer-management.html">Farmer Management</a>
+        <a href="milk-collection.html">Milk Collection</a>
+        <a href="milk-collection-reports.html">Milk Collection Reports</a>
+        <a href="milk-stock.html">Milk Stock Management</a>
+        <a href="milk-daily-report.html">Daily Milk Report</a>
+        <a href="stock.html">Stock Management</a>
+        <a href="purchases.html">Purchase Management</a>
+        <a href="orders.html">Order Management</a>
+        <a href="suppliers.html">Supplier Management</a>
+        <a href="purchase-reports.html">Purchase Reports</a>
+        <a href="expenses.html">Business Expenses</a>
+        <a href="profit-loss.html">Profit &amp; Loss Report</a>
+        <a href="../stock-history.html">Stock History</a>
+        <a href="deliveries.html">Delivery Management</a>
+      </nav>
+
+      <button id="logoutButton" class="logout-button">Logout</button>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">MAN MOHAN DAIRY</p>
+          <h1>Admin Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <span id="liveOrderAlertStatus" class="admin-email" role="status">Live alerts: Connecting…</span>
+          <span id="adminEmailLabel" class="admin-email"></span>
+          <button type="button" id="enableBrowserAlertsButton">
+            Enable Browser Alerts
+          </button>
+          <button type="button" id="refreshDashboardButton">
+            ↻ Refresh Dashboard
+          </button>
+        </div>
+      </header>
+
+      <div id="appMessage" class="message" role="status"></div>
+
+      <section id="dashboard" class="panel-section">
+        <h2>Business Overview</h2>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Total Products</span>
+            <strong id="totalProducts">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span>Total Orders</span>
+            <strong id="totalOrders">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span>Registered Customers</span>
+            <strong id="totalCustomers">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span>Delivered Sales</span>
+            <strong id="totalSales">—</strong>
+          </article>
+        </div>
+
+        <p class="muted">Figures are loaded from your Supabase database.</p>
+
+        <section class="analytics-section">
+          <p class="eyebrow">BUSINESS PERFORMANCE</p>
+          <h2>Sales Analytics</h2>
+
+          <div class="analytics-grid">
+            <article class="analytics-card">
+              <span>Today's Delivered Sales</span>
+              <strong id="todaySales">—</strong>
+              <small>Delivered orders placed today</small>
+            </article>
+
+            <article class="analytics-card">
+              <span>This Month's Delivered Sales</span>
+              <strong id="monthlySales">—</strong>
+              <small>Delivered orders placed this month</small>
+            </article>
+
+            <article class="analytics-card">
+              <span>Average Delivered Order</span>
+              <strong id="averageOrderValue">—</strong>
+              <small>Average value per delivered order</small>
+            </article>
+
+            <article class="analytics-card">
+              <span>Delivered Orders</span>
+              <strong id="deliveredOrderCount">—</strong>
+              <small>Successfully delivered orders</small>
+            </article>
+          </div>
+
+          <div class="analytics-panel" id="dailyCodCollection">
+            <h3>Daily COD Collection — Last 7 Days</h3>
+            <button type="button" id="exportDailyCodCsvButton" style="margin:0 0 14px">Export Collection CSV</button>
+            <div class="table-wrap">
+              <table class="analytics-table">
+                <thead><tr><th>Collection Date</th><th>Collected Orders</th><th>Amount Collected</th></tr></thead>
+                <tbody id="dailyCodCollectionRows"><tr><td colspan="3">Loading collection report...</td></tr></tbody>
+              </table>
+            </div>
+            <article class="analytics-card" style="margin-top:14px">
+              <span>Previously Collected — Date Not Recorded</span>
+              <strong id="undatedCodAmount">—</strong>
+              <small id="undatedCodCount">Older collected orders without a recorded collection date</small>
+            </article>
+            <p class="analytics-note">A collection date is recorded from the moment an admin marks a delivered COD order as Collected. Older paid orders without that timestamp are shown separately, not assigned an invented date.</p>
+          </div>
+
+          <div class="analytics-panel" id="monthlyCodCollection">
+            <h3>Monthly COD Collection — Last 12 Months</h3>
+            <button type="button" id="exportMonthlyCodCsvButton" style="margin:0 0 14px">Export Monthly CSV</button>
+            <div class="table-wrap">
+              <table class="analytics-table">
+                <thead><tr><th>Month</th><th>Collected Orders</th><th>Amount Collected</th></tr></thead>
+                <tbody id="monthlyCodCollectionRows"><tr><td colspan="3">Loading monthly collection report...</td></tr></tbody>
+              </table>
+            </div>
+            <p class="analytics-note">Based on the recorded payment collection date, not the order creation date. Historical payments without a recorded collection date are excluded from monthly totals.</p>
+          </div>
+
+          <div class="analytics-panel" id="annualCodCollection">
+            <h3>Annual COD Collection — Financial Year</h3>
+            <button type="button" id="exportAnnualCodCsvButton" style="margin:0 0 14px">Export Annual CSV</button>
+            <div class="table-wrap">
+              <table class="analytics-table">
+                <thead><tr><th>Financial Year</th><th>Collected Orders</th><th>Amount Collected</th></tr></thead>
+                <tbody id="annualCodCollectionRows"><tr><td colspan="3">Loading annual collection report...</td></tr></tbody>
+              </table>
+            </div>
+            <p class="analytics-note">Financial years run from 1 April to 31 March. Figures use the recorded cash collection date. Older collected orders without a collection timestamp are not assigned to a financial year.</p>
+          </div>
+
+          <div class="analytics-panel" id="codPaymentSummary">
+            <h3>Cash on Delivery — Collection Summary</h3>
+            <div class="analytics-grid">
+              <article class="analytics-card">
+                <span>Pending COD Amount</span>
+                <strong id="pendingCodAmount">—</strong>
+                <small>Awaiting cash collection</small>
+              </article>
+              <article class="analytics-card">
+                <span>Collected COD Amount</span>
+                <strong id="collectedCodAmount">—</strong>
+                <small>Marked collected in Payment Tracking</small>
+              </article>
+              <article class="analytics-card">
+                <span>COD Orders</span>
+                <strong id="codOrderCount">—</strong>
+                <small>Non-cancelled Cash on Delivery orders</small>
+              </article>
+            </div>
+            <a class="stock-alert-link" href="payment-tracking.html">Open COD Payment Tracking →</a>
+            <p class="analytics-note">Summary includes Cash on Delivery orders only. Cancelled orders and online payments are excluded. Collection totals follow the payment status saved in the database.</p>
+          </div>
+
+          <div class="analytics-panel">
+            <h3>Last 7 Days — Delivered Sales</h3>
+            <div id="salesChart" class="analytics-chart">
+              <div class="analytics-empty">Loading sales chart...</div>
+            </div>
+            <p class="analytics-legend">
+              Daily revenue from orders marked Delivered, based on order date.
+            </p>
+          </div>
+          
+          <div class="analytics-panel">
+            <h3>Best-Selling Products</h3>
+            <div class="table-wrap">
+              <table class="analytics-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Product</th>
+                    <th>Quantity Sold</th>
+                    <th>Sales Value</th>
+                  </tr>
+                </thead>
+                <tbody id="bestSellingProducts">
+                  <tr><td colspan="4">Loading product sales...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="analytics-note">
+              Product rankings use order items belonging to Delivered orders only.
+            </p>
+          </div>
+
+          <div class="analytics-panel" id="stockAlertsSection">
+            <h3>Stock Alerts</h3>
+            <div id="stockAlerts" class="stock-alert-list">
+              <div class="analytics-empty">Loading stock alerts...</div>
+            </div>
+            <p class="analytics-note">
+              Alerts use each product's stock tracking setting, current quantity and low-stock threshold.
+            </p>
+            <a class="stock-alert-link" href="stock.html">Manage Stock →</a>
+          </div>
+
+          <p class="analytics-note">
+            Revenue figures are calculated from delivered order totals.
+            They are not payment-gateway settlement or bank-deposit figures.
+          </p>
+        </section>
+      </section>
+
+      <section id="products" class="panel-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CATALOGUE</p>
+            <h2>Manage Products</h2>
+          </div>
+          <button id="showProductFormButton" type="button">+ Add Product</button>
+        </div>
+
+        <form id="productForm" class="product-form" hidden>
+          <h3 id="productFormTitle">Add New Product</h3>
+          <input id="productId" type="hidden">
+
+          <label for="productName">Product Name</label>
+          <input id="productName" type="text" required maxlength="100">
+
+          <label for="productDescription">Description</label>
+          <textarea id="productDescription" rows="3"></textarea>
+
+          <label for="productPrice">Price (₹)</label>
+          <input id="productPrice" type="number" min="0.01" step="0.01" required>
+
+          <label for="productUnit">Unit (e.g. 500 ml)</label>
+          <input id="productUnit" type="text" value="500 ml" required>
+
+          <label for="productImage">Image URL (optional)</label>
+          <input id="productImage" type="url">
+
+          <label class="availability-label">
+            <input id="productAvailable" type="checkbox" checked>
+            Available for customers
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" id="saveProductButton">Save Product</button>
+            <button type="button" id="cancelProductButton">Cancel</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Unit</th>
+                <th>Price</th>
+                <th>Stock Status</th>
+                <th>Availability</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productList">
+              <tr><td colspan="6">Loading products...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Stock values follow Stock Management. Products marked “Not tracked” do not use individual product stock tracking; fresh milk stock is managed separately in Milk Stock Management.</p>
+      </section>
+
+      <section id="orders" class="panel-section">
+        <p class="eyebrow">CUSTOMER ACTIVITY</p>
+        <h2>Real Customer Orders</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="orderList">
+              <tr><td colspan="7">Loading orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="customers" class="panel-section">
+        <p class="eyebrow">CUSTOMER INFORMATION</p>
+        <h2>Registered Customers</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th>City</th>
+                <th>PIN Code</th>
+              </tr>
+            </thead>
+            <tbody id="customerList">
+              <tr><td colspan="5">Loading customers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>© 2026 Man Mohan Dairy · Admin Panel</footer>
+    </main>
+  </div>
+
+  <div id="orderDetailsModal" class="order-modal" hidden>
+    <div class="order-modal-backdrop" data-close-order-modal></div>
+
+    <section class="order-modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="orderModalTitle">
+
+      <div class="order-modal-header">
+        <div>
+          <p class="eyebrow">MAN MOHAN DAIRY</p>
+          <h2 id="orderModalTitle">Order Details</h2>
+        </div>
+
+        <button type="button" id="closeOrderModal"
+          class="modal-close-button" aria-label="Close">×</button>
+      </div>
+
+      <div id="orderDetailsContent"></div>
+
+      <div class="order-modal-actions">
+        <button type="button" id="printInvoiceButton">
+          Print / Save Invoice PDF
+        </button>
+        <button type="button" id="closeOrderModalBottom">Close</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin.js?v=10"></script>
+  <script>
+    (() => {
+      const sidebar = document.querySelector('.sidebar');
+      const toggle = document.getElementById('mobileNavToggle');
+      const navigation = document.getElementById('adminNavigation');
+      if (!sidebar || !toggle || !navigation) return;
+      toggle.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('nav-open');
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.querySelector('span').textContent = open ? '✕' : '☰';
+      });
+      navigation.addEventListener('click', (event) => {
+        if (event.target.closest('a') && window.matchMedia('(max-width: 650px)').matches) {
+          sidebar.classList.remove('nav-open');
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.querySelector('span').textContent = '☰';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
+          

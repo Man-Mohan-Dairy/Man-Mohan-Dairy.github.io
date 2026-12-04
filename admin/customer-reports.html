@@ -1,0 +1,590 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#174b35">
+<title>Customer Reports | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f4;color:#20352a;font-family:Arial,sans-serif}
+header{background:#174b35;color:white;padding:20px}
+header h1{margin:0 0 6px;font-size:23px}
+header p{margin:0;color:#d9e9df;font-size:13px}
+.container{max-width:1250px;margin:24px auto;padding:0 16px}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+nav a{background:white;color:#174b35;text-decoration:none;padding:10px 13px;border-radius:8px;font-size:13px;border:1px solid #dce6de}
+.panel{background:white;border:1px solid #e1e9e2;border-radius:12px;padding:18px;margin-bottom:18px}
+input,select{width:100%;padding:11px;border:1px solid #ccd9ce;border-radius:8px;font-size:14px;background:white}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.card{background:white;border:1px solid #e1e9e2;border-radius:12px;padding:17px}
+.card small{color:#687a6e;font-size:13px}
+.card strong{display:block;font-size:23px;margin-top:10px;color:#174b35;overflow-wrap:anywhere}
+h2{font-size:19px;margin:0 0 15px;color:#174b35}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #edf1ed;font-size:13px;vertical-align:middle}
+th{background:#f5f8f5;color:#496050}
+button{border:0;border-radius:7px;padding:9px 12px;background:#174b35;color:white;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#e8f0e9;color:#174b35}
+.muted{font-size:13px;color:#718075;line-height:1.5}
+#message{font-size:14px;margin:12px 0;color:#a33}
+.customer-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.detail{background:#f5f8f5;padding:12px;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+.detail strong{display:block;margin-top:5px}
+#historyPanel[hidden]{display:none}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:15px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.paid{background:#e0f3e5;color:#176334}
+.pending{background:#fff0d5;color:#895800}
+.other{background:#edf0ee;color:#536159}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;padding:25px;color:#718075}
+footer{text-align:center;color:#87938b;font-size:12px;padding:20px}
+@media(max-width:650px){
+ .customer-details{grid-template-columns:1fr 1fr}
+ .filters{grid-template-columns:1fr}
+ .card strong{font-size:19px}
+}
+@media(max-width:420px){
+ .cards{grid-template-columns:1fr 1fr}
+ .customer-details{grid-template-columns:1fr}
+}
+@media print{
+ nav,button,#searchInput,.filters{display:none!important}
+ body{background:white}
+ .container{margin:10px auto}
+ .panel,.card{break-inside:avoid}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Customer Reports</h1>
+<p>Man Mohan Dairy · Customer Activity & Order History</p>
+</header>
+
+<div class="container">
+
+<nav>
+<a href="index.html">Admin Dashboard</a>
+<a href="orders.html">Orders</a>
+<a href="profit-loss.html">Profit & Loss</a>
+<a href="expenses.html">Expenses</a>
+</nav>
+
+<section class="panel">
+<h2>Customer Search</h2>
+<div class="filters">
+<input id="searchInput" type="search" placeholder="Search customer name, email, phone or ID">
+<select id="orderFilter">
+<option value="all">All Customers</option>
+<option value="orders">Customers with Orders</option>
+<option value="no-orders">Customers without Orders</option>
+<option value="pending">Customers with Pending Orders</option>
+</select>
+</div>
+<div class="actions">
+<button id="refreshButton" type="button">↻ Refresh Report</button>
+<button id="exportButton" type="button" class="secondary">Export CSV</button>
+<button id="printButton" type="button" class="secondary">Print Report</button>
+</div>
+<div id="message" role="status"></div>
+</section>
+
+<section class="cards">
+<div class="card">
+<small>Total Customers</small>
+<strong id="customerCount">0</strong>
+</div>
+<div class="card">
+<small>Total Orders</small>
+<strong id="orderCount">0</strong>
+</div>
+<div class="card">
+<small>Delivered Sales</small>
+<strong id="deliveredSales">₹0</strong>
+</div>
+<div class="card">
+<small>Payment Received</small>
+<strong id="receivedAmount">₹0</strong>
+</div>
+<div class="card">
+<small>Payment Pending</small>
+<strong id="pendingAmount">₹0</strong>
+</div>
+<div class="card">
+<small>Pending Orders</small>
+<strong id="pendingOrders">0</strong>
+</div>
+</section>
+
+<section class="panel">
+<div class="toolbar">
+<h2>Customer List</h2>
+<span class="muted" id="resultCount">0 customers</span>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Customer</th>
+<th>Phone</th>
+<th>Total Orders</th>
+<th>Delivered Sales</th>
+<th>Paid Amount</th>
+<th>Pending Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="customerRows">
+<tr><td colspan="7" class="empty">Loading customers...</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="panel" id="historyPanel" hidden>
+<div class="toolbar">
+<h2 id="historyTitle">Customer Order History</h2>
+<button class="secondary" id="closeHistory" type="button">Close History</button>
+</div>
+
+<div class="customer-details" id="customerDetails"></div>
+
+<div class="cards">
+<div class="card">
+<small>Total Orders</small>
+<strong id="historyOrders">0</strong>
+</div>
+<div class="card">
+<small>Delivered Sales</small>
+<strong id="historySales">₹0</strong>
+</div>
+<div class="card">
+<small>Payment Received</small>
+<strong id="historyPaid">₹0</strong>
+</div>
+<div class="card">
+<small>Payment Pending</small>
+<strong id="historyPending">₹0</strong>
+</div>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Order ID</th>
+<th>Date</th>
+<th>Amount</th>
+<th>Order Status</th>
+<th>Payment Method</th>
+<th>Payment Status</th>
+</tr>
+</thead>
+<tbody id="historyRows"></tbody>
+</table>
+</div>
+</section>
+
+</div>
+
+<footer>© 2026 Man Mohan Dairy</footer>
+
+<script>
+const SUPABASE_URL="https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY="sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let customers=[];
+let orders=[];
+let activeCustomer=null;
+
+const el=id=>document.getElementById(id);
+
+const money=value=>Number(value||0).toLocaleString("en-IN",{
+ style:"currency",
+ currency:"INR",
+ maximumFractionDigits:2
+});
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ }[char]));
+}
+
+function dateText(value){
+ if(!value)return "—";
+ const date=new Date(value);
+ return isNaN(date.getTime())?"—":date.toLocaleDateString("en-IN");
+}
+
+function normalStatus(value){
+ return String(value||"pending").trim().toLowerCase();
+}
+
+function normalMethod(value){
+ return String(value||"cod").trim().toLowerCase();
+}
+
+function isDelivered(order){
+ return normalStatus(order.status)==="delivered";
+}
+
+function isCancelled(order){
+ return ["cancelled","canceled"].includes(normalStatus(order.status));
+}
+
+function isPaid(order){
+ return normalStatus(order.payment_status)==="paid";
+}
+
+function isPendingOrder(order){
+ return !isDelivered(order)&&!isCancelled(order);
+}
+
+function showMessage(message,error=false){
+ el("message").textContent=message;
+ el("message").style.color=error?"#a33":"#16834b";
+}
+
+function customerName(profile){
+ return profile?.full_name||"Customer";
+}
+
+function customerPhone(profile){
+ return profile?.phone||"—";
+}
+
+function customerEmail(profile){
+ return profile?.email||"—";
+}
+
+function customerAddress(profile){
+ return [
+  profile?.address_line,
+  profile?.area,
+  profile?.city,
+  profile?.pincode
+ ].filter(Boolean).join(", ")||"—";
+}
+
+function ordersFor(customerId){
+ return orders.filter(order=>String(order.customer_id)===String(customerId));
+}
+
+async function init(){
+ try{
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+
+  if(sessionError)throw sessionError;
+
+  if(!session){
+   showMessage("Please log in through the Admin Dashboard first.",true);
+   el("customerRows").innerHTML='<tr><td colspan="7" class="empty">Admin login required.</td></tr>';
+   return;
+  }
+
+  const {data:admin,error:adminError}=await db
+   .from("admin_users")
+   .select("user_id")
+   .eq("user_id",session.user.id)
+   .maybeSingle();
+
+  if(adminError)throw adminError;
+
+  if(!admin){
+   showMessage("Authorised admin account required.",true);
+   el("customerRows").innerHTML='<tr><td colspan="7" class="empty">Admin access required.</td></tr>';
+   return;
+  }
+
+  await loadData();
+
+ }catch(error){
+  showMessage(error.message||"Unable to load customer reports.",true);
+ }
+}
+
+async function loadData(){
+ showMessage("Loading customer reports...",false);
+ el("refreshButton").disabled=true;
+
+ try{
+  const [profileResult,orderResult]=await Promise.all([
+   db.from("customer_profiles")
+    .select("user_id,full_name,phone,address_line,area,city,pincode"),
+
+   db.from("orders")
+    .select("id,customer_id,total_amount,status,created_at,payment_method,payment_status")
+    .order("created_at",{ascending:false})
+    .limit(5000)
+  ]);
+
+  if(profileResult.error)throw profileResult.error;
+  if(orderResult.error)throw orderResult.error;
+
+  customers=profileResult.data||[];
+  orders=orderResult.data||[];
+
+  render();
+  showMessage("Customer reports loaded successfully.",false);
+
+ }catch(error){
+  showMessage(error.message||"Unable to load report data.",true);
+  el("customerRows").innerHTML='<tr><td colspan="7" class="empty">Unable to load customer records.</td></tr>';
+ }finally{
+  el("refreshButton").disabled=false;
+ }
+}
+
+function updateSummary(){
+ const deliveredOrders=orders.filter(isDelivered);
+ const paidOrders=orders.filter(isPaid);
+ const unpaidOrders=orders.filter(order=>!isPaid(order));
+
+ el("customerCount").textContent=customers.length;
+ el("orderCount").textContent=orders.length;
+
+ el("deliveredSales").textContent=money(
+  deliveredOrders.reduce((sum,o)=>sum+Number(o.total_amount||0),0)
+ );
+
+ el("receivedAmount").textContent=money(
+  paidOrders.reduce((sum,o)=>sum+Number(o.total_amount||0),0)
+ );
+
+ el("pendingAmount").textContent=money(
+  unpaidOrders.reduce((sum,o)=>sum+Number(o.total_amount||0),0)
+ );
+
+ el("pendingOrders").textContent=orders.filter(isPendingOrder).length;
+}
+
+function getFilteredCustomers(){
+ const query=el("searchInput").value.trim().toLowerCase();
+ const filter=el("orderFilter").value;
+
+ return customers.filter(profile=>{
+  const id=profile.user_id;
+  const name=customerName(profile).toLowerCase();
+  const phone=customerPhone(profile).toLowerCase();
+  const email=customerEmail(profile).toLowerCase();
+
+  const matchesSearch=
+   name.includes(query)||
+   phone.includes(query)||
+   email.includes(query)||
+   String(id||"").toLowerCase().includes(query);
+
+  const customerOrders=ordersFor(id);
+  const hasOrders=customerOrders.length>0;
+  const hasPending=customerOrders.some(isPendingOrder);
+
+  const matchesFilter=
+   filter==="all"||
+   (filter==="orders"&&hasOrders)||
+   (filter==="no-orders"&&!hasOrders)||
+   (filter==="pending"&&hasPending);
+
+  return matchesSearch&&matchesFilter;
+ });
+}
+
+function render(){
+ updateSummary();
+
+ const rows=getFilteredCustomers();
+
+ el("resultCount").textContent=rows.length+" customers";
+
+ if(!rows.length){
+  el("customerRows").innerHTML='<tr><td colspan="7" class="empty">No matching customers found.</td></tr>';
+  return;
+ }
+
+ el("customerRows").innerHTML=rows.map(profile=>{
+  const id=profile.user_id;
+  const customerOrders=ordersFor(id);
+
+  const sales=customerOrders.filter(isDelivered)
+   .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+  const paid=customerOrders.filter(isPaid)
+   .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+  const pending=customerOrders.filter(o=>!isPaid(o))
+   .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+  return `
+   <tr>
+    <td>
+     <strong>${safe(customerName(profile))}</strong>
+     <div class="muted">${safe(id)}</div>
+    </td>
+    <td>${safe(customerPhone(profile))}</td>
+    <td>${customerOrders.length}</td>
+    <td>${money(sales)}</td>
+    <td>${money(paid)}</td>
+    <td>${money(pending)}</td>
+    <td>
+     <button type="button" data-customer-id="${safe(id)}">View History</button>
+    </td>
+   </tr>
+  `;
+ }).join("");
+
+ el("customerRows").querySelectorAll("[data-customer-id]").forEach(button=>{
+  button.addEventListener("click",()=>{
+   showHistory(button.dataset.customerId);
+  });
+ });
+}
+
+function showHistory(customerId){
+ const profile=customers.find(p=>String(p.user_id)===String(customerId));
+ const customerOrders=ordersFor(customerId);
+
+ if(!profile)return;
+
+ activeCustomer=customerId;
+
+ const deliveredSales=customerOrders.filter(isDelivered)
+  .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+ const paidAmount=customerOrders.filter(isPaid)
+  .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+ const pendingAmount=customerOrders.filter(o=>!isPaid(o))
+  .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+ el("historyPanel").hidden=false;
+ el("historyTitle").textContent=customerName(profile)+" — Order History";
+
+ el("customerDetails").innerHTML=`
+  <div class="detail">Customer Name<strong>${safe(customerName(profile))}</strong></div>
+  <div class="detail">Customer ID<strong>${safe(customerId)}</strong></div>
+  <div class="detail">Phone<strong>${safe(customerPhone(profile))}</strong></div>
+  <div class="detail">Email<strong>${safe(customerEmail(profile))}</strong></div>
+  <div class="detail">Address<strong>${safe(customerAddress(profile))}</strong></div>
+ `;
+
+ el("historyOrders").textContent=customerOrders.length;
+ el("historySales").textContent=money(deliveredSales);
+ el("historyPaid").textContent=money(paidAmount);
+ el("historyPending").textContent=money(pendingAmount);
+
+ if(!customerOrders.length){
+  el("historyRows").innerHTML='<tr><td colspan="6" class="empty">No orders found for this customer.</td></tr>';
+ }else{
+  el("historyRows").innerHTML=customerOrders.map(order=>{
+   const payment=isPaid(order)?"PAID":"PENDING";
+   const paymentClass=isPaid(order)?"paid":"pending";
+
+   return `
+    <tr>
+     <td>#${safe(order.id)}</td>
+     <td>${dateText(order.created_at)}</td>
+     <td>${money(order.total_amount)}</td>
+     <td>${safe(order.status||"Unknown")}</td>
+     <td>${safe(normalMethod(order.payment_method).toUpperCase())}</td>
+     <td><span class="status ${paymentClass}">${payment}</span></td>
+    </tr>
+   `;
+  }).join("");
+ }
+
+ el("historyPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function exportCSV(){
+ const rows=getFilteredCustomers();
+
+ if(!rows.length){
+  showMessage("No customer records available to export.",true);
+  return;
+ }
+
+ const csvRows=[
+  ["Customer Name","Customer ID","Phone","Email","Total Orders","Delivered Sales","Paid Amount","Pending Amount"]
+ ];
+
+ rows.forEach(profile=>{
+  const id=profile.user_id;
+  const customerOrders=ordersFor(id);
+
+  const sales=customerOrders.filter(isDelivered)
+   .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+  const paid=customerOrders.filter(isPaid)
+   .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+  const pending=customerOrders.filter(o=>!isPaid(o))
+   .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+  csvRows.push([
+   customerName(profile),
+   id,
+   customerPhone(profile),
+   customerEmail(profile),
+   customerOrders.length,
+   sales.toFixed(2),
+   paid.toFixed(2),
+   pending.toFixed(2)
+  ]);
+ });
+
+ const csv=csvRows.map(row=>
+  row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")
+ ).join("\r\n");
+
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+
+ link.href=url;
+ link.download="man-mohan-dairy-customer-report.csv";
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ URL.revokeObjectURL(url);
+
+ showMessage("Customer CSV report exported.",false);
+}
+
+el("searchInput").addEventListener("input",render);
+el("orderFilter").addEventListener("change",render);
+
+el("refreshButton").addEventListener("click",loadData);
+
+el("exportButton").addEventListener("click",exportCSV);
+
+el("printButton").addEventListener("click",()=>{
+ window.print();
+});
+
+el("closeHistory").addEventListener("click",()=>{
+ el("historyPanel").hidden=true;
+ activeCustomer=null;
+});
+
+init();
+</script>
+
+</body>
+</html>
