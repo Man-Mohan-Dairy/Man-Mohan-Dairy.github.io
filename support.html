@@ -2,6 +2,32 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#174b35"><title>Customer Support | Man Mohan Dairy</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:#203328;font-family:Arial,sans-serif}header{background:#174b35;color:#fff;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#fff;text-decoration:none}main{max-width:950px;margin:24px auto;padding:0 15px}.card{background:#fff;border-radius:13px;padding:20px;margin-bottom:18px;box-shadow:0 3px 14px #0000000c}h2{color:#174b35;margin-top:0}label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #ccd7cf;border-radius:8px;font:inherit}textarea{min-height:115px;resize:vertical}button{border:0;border-radius:8px;padding:11px 16px;background:#174b35;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.5}.muted{color:#718078;font-size:13px}.ticket{border:1px solid #e1e9e3;border-radius:10px;padding:14px;margin:10px 0}.ticket-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.pill{font-size:12px;padding:5px 9px;border-radius:20px;background:#edf5ef;color:#174b35;font-weight:bold}.messages{background:#f7faf7;border-radius:9px;padding:12px;margin:12px 0}.bubble{padding:10px 12px;background:white;border:1px solid #e5ece6;border-radius:9px;margin:8px 0;overflow-wrap:anywhere}.bubble.admin{border-left:4px solid #174b35}.bubble.customer{border-left:4px solid #a6b8aa}.bubble small{display:block;color:#78847c;margin-top:6px}.reply{display:flex;gap:8px;align-items:flex-end}.reply textarea{min-height:60px;flex:1}.error{color:#b42318}.success{color:#176b38}.notice{padding:11px;background:#edf5ef;border-radius:8px;margin:10px 0}footer{text-align:center;color:#78847c;padding:25px;font-size:13px}@media(max-width:600px){.card{padding:15px}.reply{display:block}.reply button{margin-top:8px;width:100%}}
+
+/* Shared premium style for customer service and account tools */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+body{font-family:"DM Sans",sans-serif!important;background:radial-gradient(circle at 90% 5%,#eaf0e3 0,transparent 25%),#f6f8f4!important;color:#203328;line-height:1.65}
+header{background:linear-gradient(110deg,#103a29,#1b6042)!important;padding:20px clamp(18px,5vw,64px)!important;box-shadow:0 9px 26px #103a2918}
+header strong,header h1{font:700 21px "Playfair Display",serif}
+header a{font-weight:600}
+main,.wrap{max-width:1000px!important;margin:34px auto!important;padding-left:20px!important;padding-right:20px!important}
+.card,.intro,.policy{background:#fff;border:1px solid #e5ebe4!important;border-radius:17px!important;padding:25px!important;box-shadow:0 9px 28px #173b2609!important}
+h1,h2,h3{color:#103a29;letter-spacing:-.02em}
+h1,h2{font-family:"Playfair Display",serif!important}
+h2{font-size:25px!important}
+label{color:#34483b}
+input,select,textarea{border:1px solid #dce5dc!important;border-radius:10px!important;background:#fcfdfb!important;padding:13px!important;font:14px "DM Sans",sans-serif!important}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#6d9577!important;box-shadow:0 0 0 4px #174b3510}
+button{border-radius:10px!important;padding:12px 17px!important;font:700 13px "DM Sans",sans-serif!important;transition:.18s}
+button:hover{transform:translateY(-1px)}
+button.secondary{background:#edf3e9!important;color:#174b35!important}
+.ticket,.sub,.order,.product{border:1px solid #e5ebe4!important;border-radius:13px!important;background:#fff}
+.pill,.status{border-radius:30px!important}
+.notice,.messages,.note{border-radius:12px!important;background:#f2f6ee!important}
+.muted{color:#78867d!important}
+footer{color:#849087!important}
+a{color:#174b35}
+@media(max-width:600px){main,.wrap{margin:20px auto!important;padding-left:14px!important;padding-right:14px!important}.card,.intro,.policy{padding:18px!important}h2{font-size:22px!important}}
+
 </style></head><body>
 <header><strong>Man Mohan Dairy · Customer Support</strong><nav><a href="dashboard.html">My Dashboard</a> &nbsp;|&nbsp; <a href="index.html">Home</a></nav></header>
 <main><section class="card"><h2>How can we help?</h2><p class="muted">Send us a message. You can follow replies and updates here.</p><p class="muted">Email: <a href="mailto:contact.manmohandairy@gmail.com">contact.manmohandairy@gmail.com</a></p><div id="notice" aria-live="polite"></div>
