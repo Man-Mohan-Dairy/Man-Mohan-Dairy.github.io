@@ -540,6 +540,18 @@ async function startCheckout() {
   const deliveryCharge = 5;
   const total = subtotal + deliveryCharge;
 
+  // Load the signed-in customer's wallet before offering checkout redemption.
+  const { data: rewardWallet, error: rewardWalletError } = await db
+    .from("customer_reward_wallets")
+    .select("points_balance")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+  const availableRewardPoints = rewardWalletError ? 0 : Number(rewardWallet?.points_balance || 0);
+  const maxRedeemablePoints = Math.min(
+    Math.floor(availableRewardPoints / 100) * 100,
+    Math.floor(subtotal / 10) * 100
+  );
+
   const summary = entries.map(([id, quantity]) => {
     const product = products.find(p =>
       String(p.id) === id
@@ -582,10 +594,25 @@ async function startCheckout() {
         <strong>${money(deliveryCharge)}</strong>
       </div>
 
+      <div class="checkout-item">
+        <span>Reward discount</span>
+        <strong id="checkoutRewardDiscount">-₹0</strong>
+      </div>
+
       <div class="checkout-total">
         <strong>Total to Pay</strong>
-        <strong>${money(total)}</strong>
+        <strong id="checkoutTotalAmount">\${money(total)}</strong>
       </div>
+    </div>
+
+    <div class="checkout-section">
+      <h3>Use Reward Points</h3>
+      <p>You have <strong>\${availableRewardPoints.toLocaleString("en-IN")} points</strong>. Every 100 points gives ₹10 off your items subtotal.</p>
+      \${rewardWalletError ? \`<small>Wallet balance could not be loaded. You can continue without using points.</small>\` : ""}
+      <label for="checkoutRewardPoints">Points to redeem</label>
+      <input id="checkoutRewardPoints" type="number" inputmode="numeric" min="0" max="\${maxRedeemablePoints}" step="100" value="0" \${maxRedeemablePoints < 100 ? "disabled" : ""} style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;margin-top:8px">
+      <small>\${maxRedeemablePoints >= 100 ? \`You can use up to \${maxRedeemablePoints.toLocaleString("en-IN")} points on this order.\` : "You need at least 100 points and ₹10 items subtotal to redeem."}</small>
+      <p id="checkoutRewardMessage" role="status" aria-live="polite"></p>
     </div>
 
     <div class="checkout-section">
@@ -810,14 +837,21 @@ async function placeOrder(button) {
       await loadProducts();
       return;
     }
-    // Server-side RPC validates current price, availability and stock.
+    // Server-side RPC validates the order and atomically redeems wallet points.
+    const rewardPointsField = document.getElementById("checkoutRewardPoints");
+    const rewardPointsToRedeem = Math.max(0, Number(rewardPointsField?.value || 0));
+    if (selectedMethod === "online" && rewardPointsToRedeem > 0) {
+      throw new Error("Reward redemption is currently available with Cash on Delivery only.");
+    }
+
     const { data, error } = await db.rpc(
-      "create_customer_order",
+      "create_customer_order_with_rewards",
       {
         p_items: items,
         p_delivery_instructions: instructions,
         p_customer_latitude: selectedDeliveryLocation?.latitude ?? null,
-        p_customer_longitude: selectedDeliveryLocation?.longitude ?? null
+        p_customer_longitude: selectedDeliveryLocation?.longitude ?? null,
+        p_reward_points: rewardPointsToRedeem
       }
     );
 
@@ -828,7 +862,7 @@ async function placeOrder(button) {
     let savedOrderSummary = null;
     const { data: savedOrder, error: savedOrderError } = await db
       .from("orders")
-      .select("total_amount, delivery_charge")
+      .select("total_amount, delivery_charge, reward_discount")
       .eq("id", data)
       .eq("customer_id", currentUser.id)
       .maybeSingle();
@@ -871,7 +905,11 @@ async function placeOrder(button) {
           </div>
           <div class="checkout-item">
             <span>Delivery Charge</span>
-            <strong>${money(savedOrderSummary.deliveryCharge)}</strong>
+            <strong>\${money(savedOrderSummary.deliveryCharge)}</strong>
+          </div>
+          <div class="checkout-item">
+            <span>Reward Discount</span>
+            <strong>-\${money(Number(savedOrder.reward_discount || 0))}</strong>
           </div>
           <div class="checkout-total">
             <strong>Total to Pay on Delivery</strong>
@@ -964,13 +1002,47 @@ function shareDeliveryLocation(button) {
 document.getElementById("checkoutBtn")
   .addEventListener("click", startCheckout);
 
-modal.addEventListener("change", e => {
-  if (e.target.name !== "checkoutPaymentMethod") return;
+function updateCheckoutRewardPreview() {
+  const pointsField = document.getElementById("checkoutRewardPoints");
+  const discountEl = document.getElementById("checkoutRewardDiscount");
+  const totalEl = document.getElementById("checkoutTotalAmount");
   const button = modal.querySelector("[data-place-order]");
-  if (!button) return;
-  button.textContent = e.target.value === "online"
+  if (!pointsField || !discountEl || !totalEl || !button) return;
+
+  const maxPoints = Number(pointsField.max || 0);
+  let points = Math.max(0, Math.floor(Number(pointsField.value || 0) / 100) * 100);
+  points = Math.min(points, maxPoints);
+  pointsField.value = String(points);
+
+  const discount = (points / 100) * 10;
+  const finalTotal = Math.max(0, getCartTotal(getCartEntries()) + 5 - discount);
+  discountEl.textContent = "-" + money(discount);
+  totalEl.textContent = money(finalTotal);
+  const selectedMethod = document.querySelector('input[name="checkoutPaymentMethod"]:checked')?.value || "cod";
+  button.textContent = selectedMethod === "online"
     ? "Continue to Secure Payment"
-    : "Place COD Order · " + money(getCartTotal(getCartEntries()));
+    : "Place COD Order · " + money(finalTotal);
+
+  const message = document.getElementById("checkoutRewardMessage");
+  if (message) message.textContent = points
+    ? points.toLocaleString("en-IN") + " points applied. You save " + money(discount) + "."
+    : "No reward points applied.";
+}
+
+modal.addEventListener("input", e => {
+  if (e.target.id === "checkoutRewardPoints") updateCheckoutRewardPreview();
+});
+
+modal.addEventListener("change", e => {
+  if (e.target.name === "checkoutPaymentMethod") {
+    const button = modal.querySelector("[data-place-order]");
+    if (button) {
+      button.textContent = e.target.value === "online"
+        ? "Continue to Secure Payment"
+        : "Place COD Order · " + money(getCartTotal(getCartEntries()) + 5);
+    }
+  }
+  if (e.target.id === "checkoutRewardPoints") updateCheckoutRewardPreview();
 });
 
 modal.addEventListener("click", e => {
