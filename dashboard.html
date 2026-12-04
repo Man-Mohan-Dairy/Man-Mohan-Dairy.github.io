@@ -455,7 +455,7 @@ footer{color:#87948b;padding:30px 15px}
   </nav>
 
   <section class="card dashboard-section" id="rewardsSection" hidden>
-    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY REWARDS</span><h2>My Rewards Wallet</h2><p>Earn 10 points for every ₹100 spent on eligible paid and delivered orders. 100 points = ₹10 off.</p></div>
+    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY REWARDS</span><h2>My Rewards Wallet</h2><p>Earn 10 points for every ₹100 spent on eligible paid and delivered orders. 100 points = ₹5 off.</p></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0">
       <div style="padding:18px;border:1px solid #e1e9e2;border-radius:13px;background:#f7faf7"><span class="muted">Available points</span><div id="rewardPointsBalance" style="font-size:32px;font-weight:800;color:#174b35;margin-top:5px">—</div></div>
       <div style="padding:18px;border:1px solid #e1e9e2;border-radius:13px;background:#f7faf7"><span class="muted">Reward value</span><div id="rewardRupeeValue" style="font-size:32px;font-weight:800;color:#174b35;margin-top:5px">—</div></div>
@@ -463,7 +463,7 @@ footer{color:#87948b;padding:30px 15px}
     <p id="rewardWalletMessage" class="muted" aria-live="polite">Loading your rewards…</p>
     <h3 style="color:#174b35;margin:22px 0 10px">Points History</h3>
     <div id="rewardTransactions"><p class="empty">Loading reward history…</p></div>
-    <p class="invoice-note">Points are credited only after an order is marked Delivered and its payment is marked Paid. Points are calculated on the order total; each eligible order earns points once. Redemption will be enabled separately.</p>
+    <p class="invoice-note">Points are credited only after an order is marked Delivered and its payment is marked Paid. Each eligible order earns points once. Redeem 100 points for ₹5 off at checkout.</p>
   </section>
 
   <section class="card dashboard-section" id="profileSection" hidden>
@@ -689,9 +689,9 @@ async function loadRewardWallet() {
 
   const points = Number(walletResult.data?.points_balance || 0);
   balanceEl.textContent = points.toLocaleString("en-IN") + " pts";
-  valueEl.textContent = money(points / 10);
+  valueEl.textContent = money(points / 20);
   messageEl.textContent = points >= 100
-    ? "You can use your points at checkout. Every 100 points gives ₹10 off."
+    ? "You can use your points at checkout. Every 100 points gives ₹5 off."
     : "Earn 10 points for every ₹100 on eligible paid and delivered orders.";
 
   const earnedRows = (transactionsResult.data || []).map(item => ({
