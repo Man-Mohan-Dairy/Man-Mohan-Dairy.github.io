@@ -1616,3 +1616,43 @@ body{background:#fbfefb!important;color:var(--ink)!important}
   .modal .checkout-item{font-size:13px!important}
   .modal .checkout-total{font-size:14px!important}
 }
+
+
+/* Premium visual system — Man Mohan Dairy */
+:root{--green:#174b35;--deep:#103a29;--lime:#e8efdf;--cream:#f7f8f3;--ink:#1d2b23;--muted:#738078;--line:#e5ebe4;--gold:#c6a36a}
+body{font-family:"DM Sans",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.topline{background:linear-gradient(90deg,#0d3324,#174b35,#0d3324);font-size:10px;letter-spacing:.08em;padding:10px 14px}
+.header{box-shadow:0 8px 26px #123a2410;border-bottom:1px solid #edf0eb;backdrop-filter:blur(14px)}
+.brand-mark{box-shadow:0 5px 13px #174b3525}
+.desktop-nav a,.account-nav a{transition:color .2s}
+.hero{background:radial-gradient(circle at 80% 25%,#e9f0df 0,transparent 34%),linear-gradient(120deg,#f8f9f4,#f1f5ec);padding-top:76px;padding-bottom:82px}
+.hero h1{letter-spacing:-.055em}
+.hero-tagline{font:600 clamp(16px,2vw,21px)/1.4 "DM Sans",sans-serif;color:#8b9c78;letter-spacing:.01em;margin:-8px 0 14px}
+.hero-art>img{border-radius:26px;box-shadow:0 25px 60px #193b251c}
+.primary-btn{border-radius:10px;box-shadow:0 8px 20px #174b3522;transition:transform .2s,box-shadow .2s}
+.primary-btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px #174b3530}
+.benefits{background:#fff}
+.shop-section{background:linear-gradient(180deg,#fff 0%,#fbfcf9 100%)}
+.section-heading h2{letter-spacing:-.025em}
+.search-wrap,.filter,.product-card,.subscribe-card{transition:all .2s ease}
+.search-wrap:focus-within{border-color:#8da58e;box-shadow:0 0 0 4px #174b350d}
+.filter{padding:10px 17px}
+.product-grid{gap:20px}
+.product-card{border-color:#e7ece5;border-radius:16px;overflow:hidden}
+.product-card:hover{transform:translateY(-5px);box-shadow:0 18px 36px #173b2617}
+.product-image{background:#f3f5ef}
+.product-info{padding:17px}
+.product-info h3{font-size:14px;letter-spacing:-.01em}
+.add-btn{width:36px;height:36px;border-radius:11px;font-weight:700;transition:.2s}
+.delivery-band{background:linear-gradient(115deg,#103a29,#1b6042);border:1px solid #ffffff18}
+.light-btn{border-radius:9px;transition:transform .2s,background .2s}
+.light-btn:hover{transform:translateY(-2px);background:#fff}
+.subscribe-card{background:#fbfcf8;border-radius:16px}
+.footer{background:#fbfcf9}
+.cart-drawer{box-shadow:-18px 0 55px #07180e22}
+.drawer-head{padding-bottom:20px}
+.checkout-btn{border-radius:10px}
+.modal{border-radius:20px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a9c49b;outline-offset:3px}
+@media(max-width:600px){.hero{padding-top:48px;padding-bottom:52px}.hero-art>img{border-radius:20px}.product-grid{gap:12px}.product-info{padding:12px}.delivery-band{border-radius:16px}.header{box-shadow:0 4px 16px #123a240c}}
+
