@@ -135,13 +135,21 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
   setMode(false);
 });
 
+function renderSignedInAccount(user) {
+  document.getElementById("authSection").classList.add("hidden");
+  document.getElementById("accountSection").classList.remove("hidden");
+  document.getElementById("profileName").textContent =
+    user.user_metadata?.full_name || user.user_metadata?.name || "Customer";
+  document.getElementById("profileEmail").textContent = user.email || "";
+}
+
 async function checkSession() {
   const { data, error } = await db.auth.getSession();
   if (error) {
     showMessage(error.message);
     return;
   }
-  if (data.session) await showAccount(data.session.user);
+  if (data.session) renderSignedInAccount(data.session.user);
 }
 
 db.auth.onAuthStateChange((event, session) => {
