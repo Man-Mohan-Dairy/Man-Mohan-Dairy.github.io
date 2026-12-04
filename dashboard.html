@@ -673,13 +673,14 @@ async function loadRewardWallet() {
   if (!balanceEl || !valueEl || !messageEl || !historyEl) return;
 
   messageEl.textContent = "Loading your rewards…";
-  const [walletResult, transactionsResult] = await Promise.all([
+  const [walletResult, transactionsResult, redemptionsResult] = await Promise.all([
     db.from("customer_reward_wallets").select("points_balance").eq("user_id", currentUser.id).maybeSingle(),
-    db.from("customer_reward_transactions").select("order_id,points,description,created_at").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(50)
+    db.from("customer_reward_transactions").select("order_id,points,description,created_at").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(50),
+    db.from("customer_reward_redemptions").select("order_id,points_spent,discount_amount,created_at").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(50)
   ]);
 
-  if (walletResult.error || transactionsResult.error) {
-    const error = walletResult.error || transactionsResult.error;
+  if (walletResult.error || transactionsResult.error || redemptionsResult.error) {
+    const error = walletResult.error || transactionsResult.error || redemptionsResult.error;
     messageEl.textContent = "Rewards are temporarily unavailable. Please try again later.";
     historyEl.innerHTML = '<p class="empty">Reward history could not be loaded.</p>';
     console.error("Reward wallet error:", error);
@@ -690,20 +691,41 @@ async function loadRewardWallet() {
   balanceEl.textContent = points.toLocaleString("en-IN") + " pts";
   valueEl.textContent = money(points / 10);
   messageEl.textContent = points >= 100
-    ? "You have enough points to qualify for a ₹" + (Math.floor(points / 100) * 10) + " reward. Redemption will be available soon."
+    ? "You can use your points at checkout. Every 100 points gives ₹10 off."
     : "Earn 10 points for every ₹100 on eligible paid and delivered orders.";
 
-  const rows = transactionsResult.data || [];
+  const earnedRows = (transactionsResult.data || []).map(item => ({
+    kind: "earned",
+    order_id: item.order_id,
+    points: Number(item.points),
+    description: item.description || "Order reward",
+    created_at: item.created_at
+  }));
+  const spentRows = (redemptionsResult.data || []).map(item => ({
+    kind: "spent",
+    order_id: item.order_id,
+    points: Number(item.points_spent),
+    discount: Number(item.discount_amount),
+    description: "Points redeemed",
+    created_at: item.created_at
+  }));
+  const rows = [...earnedRows, ...spentRows]
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
   if (!rows.length) {
-    historyEl.innerHTML = '<p class="empty">No reward points earned yet. Complete a paid order to get started.</p>';
+    historyEl.innerHTML = '<p class="empty">No reward activity yet. Complete a paid order to get started.</p>';
     return;
   }
-  historyEl.innerHTML = rows.map(item => `
-    <div class="order" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-      <div><strong>${escapeHTML(item.description || "Order reward")}</strong><div class="muted">Order #${escapeHTML(item.order_id)} · ${escapeHTML(formatDate(item.created_at))}</div></div>
-      <strong style="color:#174b35;white-space:nowrap">+${Number(item.points).toLocaleString("en-IN")} pts</strong>
-    </div>
-  `).join("");
+
+  historyEl.innerHTML = rows.map(item =>
+    '<div class="order" style="display:flex;justify-content:space-between;align-items:center;gap:12px">' +
+      '<div><strong>' + escapeHTML(item.description) + '</strong><div class="muted">Order #' +
+      escapeHTML(item.order_id) + ' · ' + escapeHTML(formatDate(item.created_at)) +
+      (item.kind === "spent" ? ' · Saved ' + money(item.discount) : '') +
+      '</div></div><strong style="color:' + (item.kind === "spent" ? "#a15c16" : "#174b35") +
+      ';white-space:nowrap">' + (item.kind === "spent" ? "−" : "+") +
+      item.points.toLocaleString("en-IN") + ' pts</strong></div>'
+  ).join("");
 }
 
 /* LOGIN */
