@@ -499,3 +499,32 @@ footer {
     margin-top:12px;
   }
 }
+
+
+/* Premium admin workspace */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+body{font-family:"DM Sans",sans-serif!important;background:#f5f7f2!important;color:#203328}
+.sidebar{background:linear-gradient(180deg,#103a29,#174b35 68%,#1c5b40)!important;box-shadow:8px 0 30px #103a2910}
+.brand strong{font:700 17px "Playfair Display",serif}
+.navigation{gap:7px!important}
+.navigation a{border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+.navigation a:hover,.navigation a.active{background:#ffffff1b!important;border-color:#ffffff20!important;transform:translateX(2px)}
+.main-content,.content{padding:30px!important}
+.panel-section,.analytics-panel,.analytics-card,.login-card{border:1px solid #e5ebe4!important;border-radius:16px!important;box-shadow:0 8px 26px #173b2609!important}
+.panel-section{background:#fff;padding:24px!important;margin-bottom:22px!important}
+h1,h2,h3{letter-spacing:-.02em}
+h1,h2{color:#103a29}
+.section-heading h2{font:700 25px "Playfair Display",serif}
+.eyebrow{letter-spacing:.15em!important;color:#829276!important}
+.analytics-card{padding:21px!important;background:linear-gradient(145deg,#fff,#fbfcf9)!important}
+.analytics-card strong{font-size:28px!important;color:#174b35!important}
+input,textarea,select{border:1px solid #dce5dc!important;border-radius:10px!important;padding:12px 13px!important;font:14px "DM Sans",sans-serif!important}
+input:focus,textarea:focus,select:focus{outline:0;border-color:#6d9577!important;box-shadow:0 0 0 4px #174b3510}
+button{border-radius:10px!important;font:700 13px "DM Sans",sans-serif!important;transition:.18s}
+button:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.table-wrap{border:1px solid #e7ece5;border-radius:12px;overflow:auto}
+table{border-collapse:separate!important;border-spacing:0!important;width:100%}
+th{background:#f0f4ed!important;color:#435849!important;font-size:12px!important;letter-spacing:.02em}
+td,th{padding:13px!important;border-bottom:1px solid #edf0eb!important}
+.order-modal-card{border:1px solid #e4ebe3!important;border-radius:18px!important;box-shadow:0 25px 70px #06180f35!important}
+@media(max-width:650px){.main-content,.content{padding:16px!important}.panel-section{padding:17px!important}}
