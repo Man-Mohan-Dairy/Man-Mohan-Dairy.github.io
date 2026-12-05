@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#174b35">
+<title>Customer Support Access | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:#203328;font-family:Arial,sans-serif}header{background:#174b35;color:#fff;padding:18px 5%;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}header a{color:#fff;text-decoration:none}main{max-width:1150px;margin:22px auto;padding:0 15px}.card{background:#fff;border:1px solid #e1e9e3;border-radius:13px;padding:18px;margin-bottom:16px}.muted{font-size:13px;color:#718078;line-height:1.5}h2,h3{color:#174b35;margin-top:0}.layout{display:grid;grid-template-columns:minmax(250px,.8fr) minmax(0,1.2fr);gap:16px}input{width:100%;padding:11px;border:1px solid #ccd7cf;border-radius:8px;font-size:14px}button{border:0;border-radius:8px;padding:10px 14px;background:#174b35;color:#fff;font-weight:bold;cursor:pointer}.secondary{background:#edf5ef;color:#174b35}.list{display:grid;gap:8px;max-height:570px;overflow:auto;margin-top:12px}.customer{width:100%;text-align:left;background:#fff;color:#203328;border:1px solid #e2eae3;border-radius:9px;padding:12px}.customer.active{border-color:#39845b;background:#f0f7f1}.customer strong,.customer small{display:block}.customer small{color:#718078;margin-top:4px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{background:#f6f8f6;border:1px solid #e5ebe6;border-radius:9px;padding:12px;overflow-wrap:anywhere}.item small{display:block;color:#718078;margin-bottom:5px}.item strong{font-size:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e5ebe6;font-size:13px}th{background:#f2f6f2;color:#174b35}.message{padding:11px;border-radius:8px;background:#edf5ef;color:#174b35;margin:10px 0}.error{background:#fff0ee;color:#a52219}.empty{text-align:center;padding:22px;color:#718078}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}.list{max-height:300px}.grid{grid-template-columns:1fr}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><strong>Man Mohan Dairy | Customer Support Access</strong><nav><a href="customer-management.html">Customer Management</a>　|　<a href="index.html">Admin Home</a>　|　<button id="logout" type="button">Logout</button></nav></header>
+<main>
+<section class="card"><h2>Customer Support Access</h2>
+<p class="muted">Read-only support view for troubleshooting a customer account when the customer has requested help. Confirm the customer's permission before opening their records. This page does not sign in as the customer, change their password, or expose passwords, OTPs, or authentication tokens.</p>
+<div id="message" class="message" role="status">Checking administrator access…</div></section>
+<div class="layout">
+<section class="card"><h3>Find Customer</h3><input id="search" type="search" placeholder="Search name, phone or customer ID" disabled><div id="list" class="list"><div class="empty">Admin access required.</div></div></section>
+<section class="card"><h3>Support View</h3><p id="empty" class="empty">Select a customer after confirming they requested support.</p>
+<div id="details" hidden>
+<div class="grid" id="profile"></div>
+<h3 style="margin-top:22px">Recent Orders</h3><div class="table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th>Payment</th></tr></thead><tbody id="orders"><tr><td colspan="5">Select a customer.</td></tr></tbody></table></div>
+<p class="muted">This is a read-only support summary. For account changes, ask the customer to use their own account or the secure password-reset process.</p>
+</div></section>
+</div>
+</main>
+<script>
+"use strict";
+const db=window.supabase.createClient("https://cscjphfjksvskdvcwrmk.supabase.co","sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP");
+const $=id=>document.getElementById(id);let customers=[],selected=null;
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function message(t,error=false){$("message").textContent=t;$("message").className="message"+(error?" error":"");}
+async function authorize(){const {data,error}=await db.auth.getSession();if(error||!data.session?.user){location.href="index.html";return false;}const {data:a,error:e}=await db.from("admin_users").select("user_id").eq("user_id",data.session.user.id).maybeSingle();if(e||!a){await db.auth.signOut();alert("Authorised administrator access required.");location.href="index.html";return false;}return true;}
+function renderList(){const q=$("search").value.trim().toLowerCase();const rows=customers.filter(c=>[c.full_name,c.phone,c.area,c.city,c.user_id].some(v=>String(v||"").toLowerCase().includes(q)));$("list").innerHTML=rows.length?rows.map(c=>'<button class="customer '+(selected?.user_id===c.user_id?"active":"")+'" type="button" data-id="'+esc(c.user_id)+'"><strong>'+esc(c.full_name||"Unnamed customer")+'</strong><small>'+esc(c.phone||"No phone")+' · '+esc(c.user_id)+'</small></button>').join(""):'<div class="empty">No matching customers.</div>';}
+function field(label,value){return '<div class="item"><small>'+esc(label)+'</small><strong>'+esc(value||"Not provided")+'</strong></div>';}
+async function choose(c){selected=c;renderList();$("empty").hidden=true;$("details").hidden=false;$("profile").innerHTML=[field("Customer Name",c.full_name),field("Phone",c.phone),field("Customer ID",c.user_id),field("Address",c.address_line),field("Area",c.area),field("City",c.city),field("PIN Code",c.pincode),field("Profile Updated",c.updated_at?new Date(c.updated_at).toLocaleString("en-IN"):"Not available")].join("");$("orders").innerHTML='<tr><td colspan="5">Loading orders…</td></tr>';try{const {data,error}=await db.from("orders").select("id,created_at,total_amount,status,payment_method,payment_status").eq("customer_id",c.user_id).order("created_at",{ascending:false}).limit(50);if(error)throw error;$("orders").innerHTML=data?.length?data.map(o=>'<tr><td>#'+esc(o.id)+'</td><td>'+esc(o.created_at?new Date(o.created_at).toLocaleString("en-IN"):"—")+'</td><td>₹'+Number(o.total_amount||0).toFixed(2)+'</td><td>'+esc(o.status||"—")+'</td><td>'+esc((o.payment_method||"—")+" / "+(o.payment_status||"—"))+'</td></tr>').join(""):'<tr><td colspan="5">No orders found for this customer.</td></tr>';message("Read-only support view loaded. Do not make changes without the customer's request.");}catch(e){$("orders").innerHTML='<tr><td colspan="5">Could not load order history.</td></tr>';message("Could not load customer orders: "+(e.message||"Unknown error"),true);}}
+async function init(){if(!await authorize())return;try{const {data,error}=await db.from("customer_profiles").select("user_id,full_name,phone,address_line,area,city,pincode,updated_at").order("full_name",{ascending:true}).limit(2000);if(error)throw error;customers=data||[];$("search").disabled=false;renderList();message(customers.length+" customer profiles loaded.");}catch(e){message("Could not load customer profiles: "+(e.message||"Unknown error"),true);}}
+$("search").addEventListener("input",renderList);$("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;const c=customers.find(x=>x.user_id===b.dataset.id);if(c)choose(c);});$("logout").onclick=async()=>{await db.auth.signOut();location.href="index.html";};init();
+</script>
+</body></html>
