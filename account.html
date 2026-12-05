@@ -102,7 +102,6 @@ function setMode(signup) {
 
 document.getElementById("switchButton").addEventListener("click", () => setMode(!isSignup));
 
-const referralCodeFromLink = new URLSearchParams(window.location.search).get("ref") || "";
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const button = document.getElementById("submitButton");
@@ -117,16 +116,12 @@ form.addEventListener("submit", async event => {
         email,
         password,
         options: {
-          data: { full_name: name, ...(referralCodeFromLink ? { referral_code: referralCodeFromLink.toUpperCase() } : {}) },
+          data: { full_name: name },
           emailRedirectTo: window.location.origin + window.location.pathname
         }
       });
       if (error) throw error;
       if (data.session) {
-        if (data.user?.user_metadata?.referral_code) {
-          const referralResult = await db.rpc("apply_referral_code", { p_referral_code: data.user.user_metadata.referral_code });
-          if (referralResult.error) console.warn("Referral attribution:", referralResult.error.message);
-        }
         showMessage("Account created successfully!", true);
         await showAccount(data.session.user);
       } else {
@@ -135,10 +130,6 @@ form.addEventListener("submit", async event => {
     } else {
       const { data, error } = await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      if (data.user?.user_metadata?.referral_code) {
-        const referralResult = await db.rpc("apply_referral_code", { p_referral_code: data.user.user_metadata.referral_code });
-        if (referralResult.error) console.warn("Referral attribution:", referralResult.error.message);
-      }
       await showAccount(data.user);
     }
   } catch (error) {
