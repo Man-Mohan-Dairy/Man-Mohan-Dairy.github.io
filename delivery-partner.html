@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174b35"><title>Delivery Partner | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f3;color:#203328;font-family:Arial,sans-serif}header{background:#174b35;color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:white;text-decoration:none}main{max-width:980px;margin:24px auto;padding:0 14px}.card,.order{background:#fff;border:1px solid #e3ebe5;border-radius:14px;padding:18px;margin-bottom:15px;box-shadow:0 3px 14px #0000000a}h2,h3{color:#174b35;margin-top:0}.muted{color:#718078;font-size:13px}label{display:block;font-size:13px;font-weight:bold;margin:12px 0 5px}input,textarea{width:100%;padding:12px;border:1px solid #ccd7cf;border-radius:8px;font-size:16px}button{border:0;border-radius:8px;background:#174b35;color:white;padding:11px 14px;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}.secondary{background:#edf5ef;color:#174b35}.danger{background:#fff0ee;color:#a52219}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.pill{display:inline-block;background:#edf5ef;color:#174b35;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:bold}.items{background:#f7faf7;border-radius:9px;padding:10px;margin:12px 0}.items p{margin:6px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:130px}.msg{padding:12px;border-radius:8px;margin-bottom:12px;background:#edf8ef;color:#176b38}.msg.error{background:#fff0ee;color:#a52219}.empty{text-align:center;padding:28px;color:#718078}.hidden{display:none!important}a.link{color:#174b35;font-weight:bold}@media(max-width:600px){main{margin:14px auto}.card,.order{padding:14px}.actions{display:grid;grid-template-columns:1fr 1fr}.actions button{width:100%}}
+</style>
+</head>
+<body>
+<header><strong>Man Mohan Dairy · Delivery Partner</strong><nav><a href="index.html">Customer Website</a>　<button id="logout" class="hidden" type="button">Logout</button></nav></header>
+<main>
+<div id="message" class="msg hidden" role="status"></div>
+<section id="login" class="card">
+<h2>Delivery Partner Login</h2><p class="muted">Use the mobile number and password provided by your administrator.</p>
+<form id="loginForm">
+<label for="phone">Mobile Number</label><input id="phone" type="tel" autocomplete="username" placeholder="Enter registered mobile number" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="10" required>
+<button id="loginButton" type="submit" style="width:100%;margin-top:15px">Login Securely</button>
+</form></section>
+<section id="dashboard" class="hidden">
+<div class="card"><h2 id="welcome">My Deliveries</h2><p class="muted">Only orders assigned to your delivery account are shown here. Update each order as you complete the delivery steps.</p><button id="refresh" class="secondary" type="button">Refresh Orders</button></div>
+<div id="orders"><div class="empty">Loading your assigned orders…</div></div>
+</section>
+</main>
+<script>
+"use strict";
+const db=window.supabase.createClient("https://cscjphfjksvskdvcwrmk.supabase.co","sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP");
+const $=id=>document.getElementById(id);let records=[];
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+function show(text,type=""){const m=$("message");m.textContent=text;m.className="msg"+(type?" "+type:"");m.classList.remove("hidden");}
+function hideMessage(){$("message").classList.add("hidden");}
+function phoneLoginEmail(v){const digits=String(v||"").replace(/\D/g,"");return "staff-"+digits+"@delivery-login.manmohandairy.in";}
+function address(c){return [c?.address_line,c?.area,c?.city,c?.pincode].filter(Boolean).join(", ");}
+function mapsUrl(order){if(order?.customer?.customer_latitude&&order?.customer?.customer_longitude)return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(order.customer.customer_latitude+","+order.customer.customer_longitude);const a=address(order?.customer);return a?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a):"";}
+async function load(){
+  const {data,error}=await db.functions.invoke("delivery-partner",{body:{action:"list_assigned"}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  records=data.deliveries||[];$("welcome").textContent="Hello, "+(data.staff?.full_name||"Delivery Partner");
+  render();
+}
+function render(){
+ if(!records.length){$("orders").innerHTML='<div class="card empty">No orders are assigned to you right now.</div>';return;}
+ $("orders").innerHTML=records.map(d=>{
+  const o=d.order||{},c=o.customer||{},items=o.items||[],status=d.delivery_status||"Assigned",addr=address(c),map=mapsUrl(o);
+  const buttons=status==="Assigned"?'<button data-status="Picked Up">Accept & Pick Up</button>':status==="Picked Up"?'<button data-status="Out for Delivery">Out for Delivery</button>':status==="Out for Delivery"?'<button data-status="Delivered">Mark Delivered</button><button class="danger" data-status="Delivery Failed">Delivery Failed</button>':'';
+  return '<article class="order" data-order="'+esc(d.order_id)+'"><div class="row"><div><h3>Order #'+esc(d.order_id)+'</h3><span class="pill">'+esc(status)+'</span></div><div><b>₹'+Number(o.total_amount||0).toFixed(2)+'</b><p class="muted">'+esc(o.created_at?new Date(o.created_at).toLocaleString("en-IN"):"")+'</p></div></div><hr><p><b>Customer:</b> '+esc(c.full_name||"Customer")+'</p><p><b>Mobile:</b> '+esc(c.phone||"Not provided")+(c.phone?' · <a class="link" href="tel:'+esc(c.phone)+'">Call Customer</a>':'')+'</p><p><b>Address:</b> '+esc(addr||"Not provided")+'</p>'+(map?'<p><a class="link" target="_blank" rel="noopener noreferrer" href="'+esc(map)+'">Navigate with Google Maps ↗</a></p>':'')+'<div class="items"><b>Order Items</b>'+items.map(i=>'<p>'+esc(i.product_name)+' · '+esc(i.quantity)+' '+esc(i.unit)+' — ₹'+Number(i.line_total||0).toFixed(2)+'</p>').join("")+'</div><p><b>Payment:</b> '+esc(o.payment_method||"—")+' · '+esc(o.payment_status||"pending")+'</p><p><b>Instructions:</b> '+esc(o.delivery_instructions||"None")+'</p>'+(d.delivery_note?'<p><b>Last note:</b> '+esc(d.delivery_note)+'</p>':'')+(buttons?'<div class="actions">'+buttons+'</div>':'<p class="muted">This delivery is currently '+esc(status)+'. Contact admin if it needs to be reopened.</p>')+'</article>';
+ }).join("");
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();hideMessage();const email=phoneLoginEmail($("phone").value),password=$("password").value;
+ if(email.startsWith("staff-@")){show("Enter a valid mobile number.","error");return;}
+ $("loginButton").disabled=true;$("loginButton").textContent="Signing in…";
+ try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+  $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");await load();
+ }catch(x){await db.auth.signOut();$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");show(x.message||"Login failed. Check your mobile number and password.","error");}
+ finally{$("loginButton").disabled=false;$("loginButton").textContent="Login Securely";}
+});
+$("orders").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-status]");if(!b)return;
+ const card=b.closest("[data-order]"),orderId=Number(card.dataset.order),status=b.dataset.status;
+ let note="";
+ if(status==="Delivery Failed"){note=prompt("Enter the reason delivery could not be completed:")||"";if(!note.trim())return;}
+ b.disabled=true;const {data,error}=await db.functions.invoke("delivery-partner",{body:{action:"update_status",order_id:orderId,status,note}});
+ if(error||data?.error){show(data?.error||error.message,"error");b.disabled=false;return;}
+ show(data.message||"Delivery updated.");try{await load();}catch(x){show(x.message,"error");}
+});
+$("refresh").onclick=async()=>{hideMessage();try{await load();}catch(e){show(e.message,"error");}};
+$("logout").onclick=async()=>{await db.auth.signOut();records=[];$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden");$("loginForm").reset();hideMessage();};
+(async()=>{const {data}=await db.auth.getSession();if(data.session?.user){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");try{await load();}catch(e){await db.auth.signOut();$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");show(e.message,"error");}}})();
+</script>
+</body></html>
