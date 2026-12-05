@@ -1482,21 +1482,21 @@ function viewOrder(id) {
 
       <p>
         <strong>Customer:</strong>
-        ${escapeHTML(customer?.full_name || "—")}
+        ${escapeHTML(order.delivery_full_name || customer?.full_name || "—")}
       </p>
 
       <p>
         <strong>Phone:</strong>
-        ${escapeHTML(customer?.phone || "—")}
+        ${escapeHTML(order.delivery_phone || customer?.phone || "—")}
       </p>
 
       <p>
         <strong>Address:</strong>
         ${escapeHTML([
-          customer?.address_line,
-          customer?.area,
-          customer?.city,
-          customer?.pincode
+          order.delivery_address_line || customer?.address_line,
+          order.delivery_area || customer?.area,
+          order.delivery_city || customer?.city,
+          order.delivery_pincode || customer?.pincode
         ].filter(Boolean).join(", ") || "—")}
       </p>
 
