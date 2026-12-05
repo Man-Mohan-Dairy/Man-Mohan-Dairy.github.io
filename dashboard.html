@@ -1951,14 +1951,14 @@ function printOrderInvoice(orderId) {
     ...readProfileForm()
   };
 
-  const customerName = profile.full_name || currentUser.email || "Customer";
-  const customerPhone = profile.phone || "Not provided";
+  const customerName = order.delivery_full_name || profile.full_name || currentUser.email || "Customer";
+  const customerPhone = order.delivery_phone || profile.phone || "Not provided";
 
   const addressParts = [
-    profile.address_line,
-    profile.area,
-    profile.city,
-    profile.pincode
+    order.delivery_address_line || profile.address_line,
+    order.delivery_area || profile.area,
+    order.delivery_city || profile.city,
+    order.delivery_pincode || profile.pincode
   ].filter(Boolean);
 
   const customerAddress = addressParts.length
