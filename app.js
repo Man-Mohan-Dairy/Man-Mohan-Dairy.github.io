@@ -635,14 +635,14 @@ async function startCheckout() {
       <p><strong>Delivery is available in active service areas of Lakhimpur Kheri · Free delivery.</strong></p>
       <label for="checkoutDeliveryAddress" style="display:block;margin:10px 0 6px;font-weight:600;">Choose a saved address</label>
       <select id="checkoutDeliveryAddress" required style="width:100%;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;">
-        \${savedAddresses.map(address => '<option value="' + escapeHTML(address.id) + '"' + (address.id === defaultAddress.id ? ' selected' : '') + '>' + escapeHTML(address.label) + ' · ' + escapeHTML(address.area) + '</option>').join("")}
+        ${savedAddresses.map(address => '<option value="' + escapeHTML(address.id) + '"' + (address.id === defaultAddress.id ? ' selected' : '') + '>' + escapeHTML(address.label) + ' · ' + escapeHTML(address.area) + '</option>').join("")}
       </select>
       <p id="checkoutAddressDetails" style="margin-top:12px;">
-        <strong>\${escapeHTML(defaultAddress.full_name)}</strong><br>
-        \${escapeHTML(defaultAddress.phone)}<br>
-        \${escapeHTML(defaultAddress.address_line)}<br>
-        \${escapeHTML(defaultAddress.area)}, \${escapeHTML(defaultAddress.city)}<br>
-        PIN: \${escapeHTML(defaultAddress.pincode)}
+        <strong>${escapeHTML(defaultAddress.full_name)}</strong><br>
+        ${escapeHTML(defaultAddress.phone)}<br>
+        ${escapeHTML(defaultAddress.address_line)}<br>
+        ${escapeHTML(defaultAddress.area)}, ${escapeHTML(defaultAddress.city)}<br>
+        PIN: ${escapeHTML(defaultAddress.pincode)}
       </p>
       <p><a href="address-book.html">Manage saved addresses</a></p>
     </div>
