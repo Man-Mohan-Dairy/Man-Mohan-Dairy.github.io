@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174b35">
+<title>Delivery Area Management | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f4;color:#20352a;font-family:Arial,sans-serif}header{background:#174b35;color:#fff;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header h1{font-size:20px;margin:0}header a{color:#fff;text-decoration:none}main{max-width:1150px;margin:24px auto;padding:0 15px}.panel,.stat{background:#fff;border:1px solid #dce6df;border-radius:12px;padding:18px;margin-bottom:16px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat small{display:block;color:#718078}.stat strong{display:block;color:#174b35;font-size:25px;margin-top:7px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:6px}.full{grid-column:1/-1}label{font-size:13px;font-weight:bold}input,textarea{width:100%;padding:11px;border:1px solid #ccd7cf;border-radius:7px;font-size:15px}textarea{min-height:70px;resize:vertical}button{border:0;border-radius:7px;padding:10px 14px;background:#174b35;color:#fff;font-weight:bold;cursor:pointer}button:disabled{opacity:.6}.secondary{background:#eaf2ec;color:#174b35}.warning{background:#fff0d8;color:#805000}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:1;min-width:180px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e1e9e3;font-size:13px;vertical-align:middle}th{background:#f2f6f3;color:#174b35}.status{font-weight:bold}.active{color:#168044}.inactive{color:#bd2525}.message{font-size:14px;white-space:pre-wrap;margin-top:12px}.success{color:#167342}.error{color:#bd2525}.hint{font-size:12px;color:#718078;line-height:1.5}.empty{text-align:center;color:#718078;padding:24px}@media(max-width:600px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:14px}header{padding:15px}}
+</style>
+</head>
+<body>
+<header><h1>Man Mohan Dairy · Delivery Areas</h1><div class="actions" style="margin:0"><a href="index.html">Admin Home</a><a href="deliveries.html">Delivery Management</a><button id="logout" class="secondary">Logout</button></div></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>Total Areas</small><strong id="total">—</strong></div>
+ <div class="stat"><small>Active Areas</small><strong id="active">—</strong></div>
+ <div class="stat"><small>Inactive Areas</small><strong id="inactive">—</strong></div>
+</section>
+<section class="panel">
+ <h2 id="formTitle" style="margin:0 0 15px;color:#174b35">Add Delivery Area</h2>
+ <form id="areaForm">
+  <input id="areaId" type="hidden">
+  <div class="grid">
+   <div class="field"><label for="areaName">Area / Locality Name *</label><input id="areaName" maxlength="120" required placeholder="e.g. Main Market"></div>
+   <div class="field"><label for="city">City *</label><input id="city" maxlength="100" required value="Lakhimpur Kheri"></div>
+   <div class="field full"><label for="pincodes">PIN Codes (optional)</label><input id="pincodes" maxlength="300" placeholder="e.g. 262701, 262702"><span class="hint">Enter comma-separated PIN codes. An order can match by locality name or PIN code.</span></div>
+   <div class="field full"><label for="slots">Delivery Time Slots (optional)</label><input id="slots" maxlength="300" placeholder="e.g. 6 AM – 8 AM, 8 AM – 10 AM"><span class="hint">These slots will be shown to the customer at checkout as available timing information.</span></div>
+  </div>
+  <div class="actions"><button id="save" type="submit">Save Area</button><button id="clear" type="button" class="secondary">Clear</button></div>
+  <p id="formMessage" class="message" role="status"></p>
+ </form>
+</section>
+<section class="panel">
+ <h2 style="margin:0 0 14px;color:#174b35">Service Area Directory</h2>
+ <div class="toolbar"><input id="search" type="search" placeholder="Search area, city or PIN code"><button id="refresh" class="secondary" type="button">Refresh</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Area</th><th>City</th><th>PIN Codes</th><th>Delivery Slots</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Loading areas…</td></tr></tbody></table></div>
+ <p id="listMessage" class="message" role="status"></p>
+ <p class="hint">Important: If no delivery areas are configured for a city, the website keeps the existing city-wide delivery rule. Once you add the first area for a city, new orders from that city must match an active area or PIN code. Deactivating every area temporarily stops new orders from that city.</p>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY="sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);let areas=[];let busy=false;
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function msg(id,t,c=""){$(id).textContent=t;$(id).className="message "+c;}
+async function checkAdmin(){const {data:{session},error}=await db.auth.getSession();if(error||!session){location.href="index.html";return false;}const {data:a,error:e}=await db.from("admin_users").select("user_id").eq("user_id",session.user.id).maybeSingle();if(e||!a){await db.auth.signOut();alert("Administrator access required.");location.href="index.html";return false;}return true;}
+function splitList(v){return [...new Set(v.split(",").map(x=>x.trim()).filter(Boolean))];}
+function reset(){ $("areaForm").reset();$("areaId").value="";$("city").value="Lakhimpur Kheri";$("formTitle").textContent="Add Delivery Area";$("save").textContent="Save Area";msg("formMessage","");}
+async function load(){msg("listMessage","Loading delivery areas…");const {data,error}=await db.from("delivery_areas").select("id,area_name,city,pincodes,delivery_slots,is_active,created_at").order("city").order("area_name");if(error)throw error;areas=data||[];$("total").textContent=areas.length;$("active").textContent=areas.filter(x=>x.is_active).length;$("inactive").textContent=areas.filter(x=>!x.is_active).length;render();msg("listMessage","Delivery area list updated.","success");}
+function render(){const q=$("search").value.trim().toLowerCase();const list=areas.filter(a=>[a.area_name,a.city,...(a.pincodes||[])].join(" ").toLowerCase().includes(q));if(!list.length){$("rows").innerHTML='<tr><td colspan="6" class="empty">No delivery areas found.</td></tr>';return;}$("rows").innerHTML=list.map(a=>'<tr><td><strong>'+esc(a.area_name)+'</strong></td><td>'+esc(a.city)+'</td><td>'+esc((a.pincodes||[]).join(", ")||"—")+'</td><td>'+esc((a.delivery_slots||[]).join(", ")||"—")+'</td><td><span class="status '+(a.is_active?"active":"inactive")+'">'+(a.is_active?"Active":"Inactive")+'</span></td><td><div class="actions" style="margin:0"><button class="secondary" data-edit="'+a.id+'">Edit</button><button class="'+(a.is_active?"warning":"secondary")+'" data-toggle="'+a.id+'">'+(a.is_active?"Deactivate":"Activate")+'</button></div></td></tr>').join("");}
+$("areaForm").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;const id=$("areaId").value;const area_name=$("areaName").value.trim();const city=$("city").value.trim();if(!area_name||!city){msg("formMessage","Area and city are required.","error");return;}const payload={area_name,city,pincodes:splitList($("pincodes").value),delivery_slots:splitList($("slots").value),updated_at:new Date().toISOString()};busy=true;$("save").disabled=true;try{const r=id?await db.from("delivery_areas").update(payload).eq("id",id):await db.from("delivery_areas").insert(payload);if(r.error)throw r.error;reset();msg("formMessage",id?"Delivery area updated.":"Delivery area added.","success");await load();}catch(e){msg("formMessage",e.message||"Unable to save area.","error");}finally{busy=false;$("save").disabled=false;}});
+$("rows").addEventListener("click",async e=>{const edit=e.target.closest("[data-edit]");const toggle=e.target.closest("[data-toggle]");if(edit){const a=areas.find(x=>x.id===edit.dataset.edit);if(!a)return;$("areaId").value=a.id;$("areaName").value=a.area_name;$("city").value=a.city;$("pincodes").value=(a.pincodes||[]).join(", ");$("slots").value=(a.delivery_slots||[]).join(", ");$("formTitle").textContent="Edit Delivery Area";$("save").textContent="Update Area";scrollTo({top:0,behavior:"smooth"});}if(toggle){const a=areas.find(x=>x.id===toggle.dataset.toggle);if(!a)return;const next=!a.is_active;if(!confirm((next?"Activate":"Deactivate")+" "+a.area_name+"?"))return;const {error}=await db.from("delivery_areas").update({is_active:next,updated_at:new Date().toISOString()}).eq("id",a.id);if(error){msg("listMessage",error.message,"error");return;}await load();}});
+$("clear").onclick=reset;$("refresh").onclick=()=>load().catch(e=>msg("listMessage",e.message,"error"));$("search").addEventListener("input",render);$("logout").onclick=async()=>{await db.auth.signOut();location.href="index.html";};
+(async()=>{try{if(await checkAdmin())await load();}catch(e){msg("listMessage",e.message||"Unable to load delivery areas.","error");}})();
+</script>
+</body></html>
