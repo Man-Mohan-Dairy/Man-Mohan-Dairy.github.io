@@ -648,6 +648,23 @@ async function startCheckout() {
     </div>
 
     <div class="checkout-section">
+      <h3>Delivery Schedule</h3>
+      <label for="scheduledDeliveryDate" style="display:block;margin:10px 0 6px;font-weight:600;">Delivery Date</label>
+      <input id="scheduledDeliveryDate" type="date" required
+        min="${new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})}"
+        max="${new Date(Date.now()+30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})}"
+        value="${new Date(Date.now()+86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})}"
+        style="width:100%;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;">
+      <label for="deliveryTimeSlot" style="display:block;margin:12px 0 6px;font-weight:600;">Delivery Time Slot</label>
+      <select id="deliveryTimeSlot" required style="width:100%;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;">
+        ${(matchedDeliveryArea && (matchedDeliveryArea.delivery_slots || []).length
+          ? matchedDeliveryArea.delivery_slots
+          : ["Morning", "Evening"]).map(slot => `<option value="${escapeHTML(slot)}">${escapeHTML(slot)}</option>`).join("")}
+      </select>
+      <small style="display:block;margin-top:8px;color:#68786d;">You can schedule delivery up to 30 days ahead. Date and time are subject to service availability.</small>
+    </div>
+
+    <div class="checkout-section">
       <h3>Payment Method</h3>
 
       <label style="display:flex;gap:10px;align-items:flex-start;padding:14px;border:1px solid #174b35;border-radius:10px;background:#f2f8f4;cursor:pointer;">
@@ -851,14 +868,22 @@ async function placeOrder(button) {
       return;
     }
     // Rewards Wallet is temporarily disabled; no points are redeemed.
+    const scheduledDate = document.getElementById("scheduledDeliveryDate")?.value;
+    const deliverySlot = document.getElementById("deliveryTimeSlot")?.value;
+
+    if (!scheduledDate || !deliverySlot) {
+      throw new Error("Please select a delivery date and time slot.");
+    }
+
     const { data, error } = await db.rpc(
-      "create_customer_order_with_rewards",
+      "create_customer_scheduled_order",
       {
         p_items: items,
         p_delivery_instructions: instructions,
         p_customer_latitude: selectedDeliveryLocation?.latitude ?? null,
         p_customer_longitude: selectedDeliveryLocation?.longitude ?? null,
-        p_reward_points: 0
+        p_scheduled_for: scheduledDate,
+        p_delivery_slot: deliverySlot
       }
     );
 
