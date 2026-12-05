@@ -1202,12 +1202,19 @@ el("markAllReadButton").addEventListener("click", async () => {
   }
 });
 
+/* PAID ONLINE DELIVERY OTP */
+const otpEligibleMethods = new Set(["online","prepaid","online prepaid","prepaid online","online payment","razorpay"]);
+function isPaidOnlinePrepaid(order) {
+  return otpEligibleMethods.has(String(order.payment_method || "").trim().toLowerCase())
+    && String(order.payment_status || "").trim().toLowerCase() === "paid";
+}
+
 /* ORDERS */
 
 async function loadOrders() {
   const { data, error } = await db
     .from("orders")
-    .select("id,total_amount,delivery_charge,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status,delivery_full_name,delivery_phone,delivery_address_line,delivery_area,delivery_city,delivery_pincode")
+    .select("id,total_amount,delivery_charge,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status,delivery_otp_code,delivery_otp_verified_at,delivery_full_name,delivery_phone,delivery_address_line,delivery_area,delivery_city,delivery_pincode")
     .eq("customer_id", currentUser.id)
     .order("created_at", { ascending: false });
 
@@ -1222,6 +1229,18 @@ async function loadOrders() {
   }
 
   currentOrders = data || [];
+  const otpOrders = currentOrders.filter(order => isPaidOnlinePrepaid(order) && !order.delivery_otp_verified_at);
+  await Promise.all(otpOrders.map(async order => {
+    const { data: otpData, error: otpError } = await db.functions.invoke("delivery-partner", {
+      body: { action: "get_customer_otp", order_id: order.id }
+    });
+    if (otpError || otpData?.error) {
+      console.warn("Delivery OTP unavailable for order #" + order.id, otpError || otpData?.error);
+      return;
+    }
+    order.delivery_otp_code = otpData?.otp || null;
+    order.delivery_otp_verified_at = otpData?.verified ? new Date().toISOString() : null;
+  }));
   await loadOrderFeedback();
 
   if (!currentOrders.length) {
@@ -1490,6 +1509,15 @@ function renderOrderTracking() {
         <p>Payment Status:
           <span class="status">${escapeHTML(String(order.payment_status || "Pending").toLowerCase() === "paid" ? "Collected" : "Pending")}</span>
         </p>
+        \${isPaidOnlinePrepaid(order) && !order.delivery_otp_verified_at && order.delivery_otp_code ? \`
+          <div class="tracking-update" style="border:1px solid #d7e6d9">
+            <b>Delivery Verification OTP</b>
+            <p style="font-size:28px;letter-spacing:7px;font-weight:800;color:#174b35;margin:10px 0">\${escapeHTML(order.delivery_otp_code)}</p>
+            <p class="muted">Share this 6-digit code with your delivery partner only when your order arrives. Your order cannot be marked delivered without it.</p>
+          </div>
+        \` : isPaidOnlinePrepaid(order) && order.delivery_otp_verified_at ? \`
+          <div class="tracking-update"><b>Delivery OTP Verified</b><p class="muted">Your delivery verification is complete.</p></div>
+        \` : ""}
 
         ${isCancelled ? `
           <div class="error">This order has been cancelled.</div>
