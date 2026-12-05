@@ -484,10 +484,31 @@ footer{color:#849087!important}
     <button class="shortcut-card" type="button" data-dashboard-panel="historySection"><span class="shortcut-icon">▧</span><span><strong>Order History & Invoice</strong><small>Past orders & receipts</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="trackingSection"><span class="shortcut-icon">⌖</span><span><strong>Live Order Tracking</strong><small>Delivery progress updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="subscriptionsSection"><span class="shortcut-icon">◷</span><span><strong>Subscriptions</strong><small>Manage daily deliveries</small></span><span class="shortcut-arrow">›</span></button>
+    <button class="shortcut-card" type="button" data-dashboard-panel="referEarnSection"><span class="shortcut-icon">🎁</span><span><strong>Refer &amp; Earn</strong><small>Invite friends · Earn ₹20</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card rewards-coming-soon" type="button" disabled aria-label="Rewards Wallet — Coming Soon"><span class="shortcut-icon">★</span><span><strong>Rewards Wallet</strong><small>Coming Soon</small></span><span class="shortcut-arrow">🔒</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="notificationsSection" id="notificationBell"><span class="shortcut-icon">♢</span><span><strong>Notifications</strong><small><span id="headerUnreadCount">0</span> unread updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="supportSection"><span class="shortcut-icon">✉</span><span><strong>Customer Support</strong><small>Help with orders & delivery</small></span><span class="shortcut-arrow">›</span></button>
   </nav>
+
+  <section class="card dashboard-section" id="referEarnSection" hidden>
+    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY</span><h2>Refer &amp; Earn</h2><p>Invite friends and earn ₹20</p></div>
+    <p class="muted">Share your personal referral link. You earn ₹20 only after your invited customer's first order is successfully delivered. The invited customer receives no discount.</p>
+    <div class="profile-detail"><span>Your Referral Code</span><strong id="myReferralCode">Loading…</strong></div>
+    <div class="profile-detail" style="margin-top:12px"><span>Your Invite Link</span><p id="myReferralLink" style="overflow-wrap:anywhere">Preparing your link…</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+      <button type="button" class="primary" id="copyReferralLinkButton">Copy Invite Link</button>
+      <button type="button" class="secondary" id="shareReferralLinkButton">Share Invite Link</button>
+    </div>
+    <p id="referEarnMessage" class="muted" role="status" aria-live="polite">Loading your referral details…</p>
+    <div class="profile-details-grid">
+      <div class="profile-detail"><span>Friends Invited</span><strong id="referralInvitedCount">—</strong></div>
+      <div class="profile-detail"><span>Successful Referrals</span><strong id="referralSuccessfulCount">—</strong></div>
+      <div class="profile-detail"><span>Referral Rewards Earned</span><strong id="referralRewardTotal">₹0</strong></div>
+    </div>
+    <div class="section-heading" style="margin-top:24px"><h3>Referral History</h3></div>
+    <div id="referralHistory"><p class="muted">Loading referral history…</p></div>
+    <p class="muted">Referral rewards are recorded separately from the temporarily unavailable Rewards Wallet and cannot currently be redeemed on the website.</p>
+  </section>
 
   <section class="card dashboard-section rewards-coming-soon-panel" id="rewardsComingSoonSection" hidden>
     <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY</span><h2>Rewards Wallet</h2><p>Coming Soon</p></div>
@@ -2109,7 +2130,7 @@ function printOrderInvoice(orderId) {
 }
 
 /* CUSTOMER DASHBOARD: each menu option opens as its own page view */
-const dashboardPanelIds = ["profileSection","notificationsSection","supportSection","subscriptionsSection","ordersSection","trackingSection","historySection"];
+const dashboardPanelIds = ["profileSection","notificationsSection","supportSection","subscriptionsSection","ordersSection","trackingSection","historySection","referEarnSection"];
 function openDashboardPanel(panelId) {
   if (!dashboardPanelIds.includes(panelId) || !el(panelId)) return;
   window.location.href = "dashboard.html?section=" + encodeURIComponent(panelId);
@@ -2226,6 +2247,47 @@ async function logout() {
 
 /* INITIALIZE DASHBOARD */
 
+async function loadReferEarn() {
+  const message = el("referEarnMessage");
+  if (!message || !currentUser) return;
+  message.textContent = "Loading your referral details…";
+  try {
+    const [{ data: code, error: codeError }, { data: referrals, error: referralsError }, { data: rewards, error: rewardsError }] = await Promise.all([
+      db.rpc("get_my_referral_code"),
+      db.from("referrals").select("id,status,created_at,rewarded_at").eq("referrer_id", currentUser.id).order("created_at", { ascending: false }),
+      db.from("referral_rewards").select("amount,created_at").eq("referrer_id", currentUser.id).order("created_at", { ascending: false })
+    ]);
+    if (codeError) throw codeError;
+    if (referralsError) throw referralsError;
+    if (rewardsError) throw rewardsError;
+    const referralLink = window.location.origin + "/account.html?ref=" + encodeURIComponent(code);
+    el("myReferralCode").textContent = code;
+    el("myReferralLink").textContent = referralLink;
+    el("referralInvitedCount").textContent = String((referrals || []).length);
+    el("referralSuccessfulCount").textContent = String((referrals || []).filter(item => item.status === "Rewarded").length);
+    const total = (rewards || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    el("referralRewardTotal").textContent = money(total);
+    el("referralHistory").innerHTML = referrals?.length ? referrals.map(item =>
+      '<div class="order" style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><strong>Referral #' + escapeHTML(item.id) + '</strong><div class="muted">' + escapeHTML(formatDate(item.created_at)) + '</div></div><strong>' + (item.status === "Rewarded" ? "Rewarded · ₹20" : "Pending · ₹20") + '</strong></div>'
+    ).join("") : '<p class="muted">No referrals yet. Share your invite link to get started.</p>';
+    message.textContent = "₹20 is credited after your invited customer's first order is delivered.";
+    const copy = el("copyReferralLinkButton");
+    const share = el("shareReferralLinkButton");
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(referralLink); message.textContent = "Invite link copied."; }
+      catch (_) { message.textContent = "Copy this link: " + referralLink; }
+    };
+    share.onclick = async () => {
+      const shareData = { title: "Man Mohan Dairy · Refer & Earn", text: "Join Man Mohan Dairy using my invite link.", url: referralLink };
+      if (navigator.share) { try { await navigator.share(shareData); } catch (error) { if (error.name !== "AbortError") message.textContent = "Share could not be opened. Copy the invite link instead."; } }
+      else { try { await navigator.clipboard.writeText(referralLink); message.textContent = "Invite link copied. Share it on WhatsApp."; } catch (_) { message.textContent = referralLink; } }
+    };
+  } catch (error) {
+    console.error("Refer & Earn error:", error);
+    message.textContent = "Refer & Earn is temporarily unavailable. Please refresh later.";
+  }
+}
+
 async function initDashboard() {
   const loggedIn = await checkLogin();
   if (!loggedIn) return;
@@ -2235,6 +2297,7 @@ async function initDashboard() {
     loadNotifications(),
     loadOrders(),
     loadRewardWallet(),
+    loadReferEarn(),
     syncPushSettings()
   ]);
 
