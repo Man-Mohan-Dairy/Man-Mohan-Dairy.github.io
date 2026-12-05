@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="admin.css?v=14">
 
   <style>
+    .dashboard-home-hidden{display:none!important}
     .analytics-section{margin-top:25px}
     .analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin:18px 0}
     .analytics-card{background:#fff;border:1px solid #e4ebe5;border-radius:12px;padding:18px}
@@ -310,7 +311,7 @@
         </section>
       </section>
 
-      <section id="products" class="panel-section">
+      <section id="products" class="panel-section dashboard-home-hidden">
         <div class="section-heading">
           <div>
             <p class="eyebrow">CATALOGUE</p>
@@ -369,7 +370,7 @@
         <p class="muted">Stock values follow Stock Management. Products marked “Not tracked” do not use individual product stock tracking; fresh milk stock is managed separately in Milk Stock Management.</p>
       </section>
 
-      <section id="orders" class="panel-section">
+      <section id="orders" class="panel-section dashboard-home-hidden">
         <p class="eyebrow">CUSTOMER ACTIVITY</p>
         <h2>Real Customer Orders</h2>
 
@@ -393,7 +394,7 @@
         </div>
       </section>
 
-      <section id="customers" class="panel-section">
+      <section id="customers" class="panel-section dashboard-home-hidden">
         <p class="eyebrow">CUSTOMER INFORMATION</p>
         <h2>Registered Customers</h2>
         <p class="muted">Customer profile details saved on the website are listed below. For every account created through Signup, open Supabase Authentication Users.</p>
