@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#174b35">
+<title>Saved Addresses | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#24372d;font-family:Arial,sans-serif;line-height:1.5}
+header{background:linear-gradient(115deg,#103b2b,#1d5a40);color:#fff;padding:18px max(18px,calc((100% - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-family:Georgia,serif;font-size:24px;margin:0}header a{color:#fff;text-decoration:none;border:1px solid #ffffff55;padding:9px 13px;border-radius:9px}
+main{max-width:980px;margin:28px auto;padding:0 16px}.intro{margin-bottom:20px}.intro h2{margin:0;color:#174b35}.intro p{color:#718078}
+.card{background:#fff;border:1px solid #e4ebe5;border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 26px #123b2709}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+input{width:100%;min-height:45px;padding:11px 12px;border:1px solid #d7e2d9;border-radius:9px;font:inherit}
+button{border:0;border-radius:9px;padding:11px 15px;background:#174b35;color:#fff;font-weight:700;cursor:pointer;margin:10px 7px 0 0}
+button.secondary{background:#edf3ee;color:#174b35}button.danger{background:#b42318}button:disabled{opacity:.55}
+.address{border:1px solid #e1e9e2;border-radius:13px;padding:16px;margin:12px 0;background:#fbfdfb}
+.address-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;background:#e9f3eb;color:#174b35;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.address p{margin:8px 0;color:#4c5e52}.muted{color:#718078;font-size:13px}.message{margin-top:12px;font-size:14px}.error{color:#b42318}.success{color:#176b38}
+@media(max-width:600px){main{margin:18px auto}.card{padding:16px}.grid{grid-template-columns:1fr}header{padding:15px}header h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><h1>Man Mohan Dairy · Saved Addresses</h1><a href="dashboard.html">My Dashboard</a></header>
+<main>
+  <div class="intro"><h2>Manage Delivery Addresses</h2><p>Save your Home, Office or other delivery locations. Choose a default address for faster checkout. Delivery is currently available only in Lakhimpur Kheri.</p></div>
+  <section class="card">
+    <h2 id="formTitle">Add a New Address</h2>
+    <form id="addressForm">
+      <div class="grid">
+        <div><label for="label">Address Label</label><input id="label" maxlength="40" required placeholder="Home, Office, etc."></div>
+        <div><label for="fullName">Full Name</label><input id="fullName" maxlength="100" required></div>
+        <div><label for="phone">Phone Number</label><input id="phone" type="tel" maxlength="20" required></div>
+        <div><label for="pincode">PIN Code</label><input id="pincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+        <div style="grid-column:1/-1"><label for="addressLine">House / Street / Landmark</label><input id="addressLine" maxlength="300" required></div>
+        <div><label for="area">Area / Locality</label><input id="area" maxlength="100" required></div>
+        <div><label for="city">City</label><input id="city" value="Lakhimpur Kheri" readonly></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:9px;font-weight:500"><input id="makeDefault" type="checkbox" style="width:18px;min-height:18px"> Make this my default delivery address</label>
+      <button id="saveButton" type="submit">Save Address</button>
+      <button id="cancelEdit" type="button" class="secondary" hidden>Cancel Edit</button>
+      <div id="formMessage" class="message" aria-live="polite"></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Your Saved Addresses</h2>
+    <p class="muted">Only you can view and manage addresses saved in your account.</p>
+    <div id="addressList">Loading addresses…</div>
+  </section>
+</main>
+<script>
+"use strict";
+const SUPABASE_URL="https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY="sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let user=null,addresses=[],editingId=null;
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function message(text,type){$("formMessage").textContent=text;$("formMessage").className="message "+(type||"");}
+function resetForm(){editingId=null;$("addressForm").reset();$("city").value="Lakhimpur Kheri";$("formTitle").textContent="Add a New Address";$("saveButton").textContent="Save Address";$("cancelEdit").hidden=true;}
+function formData(){return {label:$("label").value.trim(),full_name:$("fullName").value.trim(),phone:$("phone").value.trim(),address_line:$("addressLine").value.trim(),area:$("area").value.trim(),city:"Lakhimpur Kheri",pincode:$("pincode").value.trim(),is_default:$("makeDefault").checked};}
+async function loadAddresses(){
+  $("addressList").textContent="Loading addresses…";
+  const {data,error}=await db.from("delivery_addresses").select("id,label,full_name,phone,address_line,area,city,pincode,is_default,created_at").order("is_default",{ascending:false}).order("created_at",{ascending:true});
+  if(error){$("addressList").innerHTML='<p class="error">Could not load addresses: '+esc(error.message)+'</p>';return;}
+  addresses=data||[];
+  if(!addresses.length){$("addressList").innerHTML='<p class="muted">No saved addresses yet. Add your first delivery address above.</p>';return;}
+  $("addressList").innerHTML=addresses.map(a=>'<article class="address"><div class="address-top"><strong>'+esc(a.label)+'</strong>'+(a.is_default?'<span class="pill">DEFAULT ADDRESS</span>':'')+'</div><p><strong>'+esc(a.full_name)+'</strong> · '+esc(a.phone)+'<br>'+esc(a.address_line)+'<br>'+esc(a.area)+', '+esc(a.city)+' · '+esc(a.pincode)+'</p><button type="button" class="secondary" data-edit="'+esc(a.id)+'">Edit</button>'+(a.is_default?'':'<button type="button" class="secondary" data-default="'+esc(a.id)+'">Make Default</button>')+'<button type="button" class="danger" data-delete="'+esc(a.id)+'">Delete</button></article>').join("");
+}
+$("addressForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=$("saveButton");button.disabled=true;button.textContent="Saving…";
+  try{
+    const values=formData();
+    if(!/^[0-9]{6}$/.test(values.pincode))throw new Error("Enter a valid 6-digit PIN Code.");
+    if(values.is_default){const {error:clearError}=await db.from("delivery_addresses").update({is_default:false}).eq("user_id",user.id);if(clearError)throw clearError;}
+    const payload={...values,user_id:user.id,updated_at:new Date().toISOString()};
+    let result;
+    if(editingId) result=await db.from("delivery_addresses").update(payload).eq("id",editingId).eq("user_id",user.id);
+    else result=await db.from("delivery_addresses").insert(payload);
+    if(result.error)throw result.error;
+    if(!addresses.length && !values.is_default){const first=await db.from("delivery_addresses").update({is_default:true}).eq("user_id",user.id).order("created_at",{ascending:false}).limit(1);if(first.error)throw first.error;}
+    message("Address saved successfully.","success");resetForm();await loadAddresses();
+  }catch(error){message(error.message||"Could not save address.","error");}
+  finally{button.disabled=false;button.textContent=editingId?"Update Address":"Save Address";}
+});
+$("cancelEdit").addEventListener("click",()=>{resetForm();message("Edit cancelled.");});
+$("addressList").addEventListener("click",async event=>{
+  const edit=event.target.closest("[data-edit]"),makeDefault=event.target.closest("[data-default]"),del=event.target.closest("[data-delete]");
+  if(edit){const a=addresses.find(x=>x.id===edit.dataset.edit);if(!a)return;editingId=a.id;$("label").value=a.label;$("fullName").value=a.full_name;$("phone").value=a.phone;$("addressLine").value=a.address_line;$("area").value=a.area;$("city").value=a.city;$("pincode").value=a.pincode;$("makeDefault").checked=a.is_default;$("formTitle").textContent="Edit Address";$("saveButton").textContent="Update Address";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});return;}
+  if(makeDefault){const id=makeDefault.dataset.default;const clear=await db.from("delivery_addresses").update({is_default:false}).eq("user_id",user.id);if(clear.error){message(clear.error.message,"error");return;}const set=await db.from("delivery_addresses").update({is_default:true}).eq("id",id).eq("user_id",user.id);if(set.error){message(set.error.message,"error");return;}await loadAddresses();return;}
+  if(del){const a=addresses.find(x=>x.id===del.dataset.delete);if(!a)return;if(!confirm("Delete the "+a.label+" address?"))return;const {error}=await db.from("delivery_addresses").delete().eq("id",a.id).eq("user_id",user.id);if(error){message(error.message,"error");return;}if(a.is_default){const next=addresses.find(x=>x.id!==a.id);if(next)await db.from("delivery_addresses").update({is_default:true}).eq("id",next.id).eq("user_id",user.id);}await loadAddresses();}
+});
+(async()=>{const {data,error}=await db.auth.getSession();if(error||!data.session){location.href="account.html";return;}user=data.session.user;await loadAddresses();})();
+</script>
+</body>
+</html>
