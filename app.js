@@ -929,6 +929,10 @@ async function placeOrder(button) {
         Your order number is
         <strong>#${escapeHTML(data)}</strong>.
       </p>
+      <div class="checkout-section">
+        <strong>Scheduled Delivery</strong>
+        <p>${escapeHTML(new Date(scheduledDate + "T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"}))} · ${escapeHTML(deliverySlot)}</p>
+      </div>
 
       ${savedOrderSummary ? `
         <div class="checkout-section">
