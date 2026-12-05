@@ -239,7 +239,7 @@ async function fetchAll(table,columns,orderColumn){
 async function loadOrders(){
  const loaded=await fetchAll(
   "orders",
-  "id,customer_id,total_amount,delivery_charge,status,created_at,delivery_instructions,payment_method,payment_status,customer_latitude,customer_longitude",
+  "id,customer_id,total_amount,delivery_charge,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status,customer_latitude,customer_longitude",
   "created_at"
  );
 
@@ -424,6 +424,7 @@ function renderOrders(){
     <td>
      <div class="order-id">#${escapeHTML(order.id)}</div>
      <div class="muted">${escapeHTML(new Date(order.created_at).toLocaleString("en-IN"))}</div>
+     <div class="muted" style="margin-top:5px">Delivery: ${order.scheduled_for?escapeHTML(new Date(order.scheduled_for+"T00:00:00").toLocaleDateString("en-IN")):"Not scheduled"}${order.delivery_slot?" · "+escapeHTML(order.delivery_slot):""}</div>
     </td>
     <td>
      <div class="customer-name">${escapeHTML(customer.full_name||"Customer details unavailable")}</div>
