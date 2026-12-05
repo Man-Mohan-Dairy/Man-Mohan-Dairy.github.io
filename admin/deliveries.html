@@ -576,10 +576,10 @@ function renderDeliveries() {
     const delivery = getDelivery(order.id);
 
     const address = [
-      customer.address_line,
-      customer.area,
-      customer.city,
-      customer.pincode
+      order.delivery_address_line || customer.address_line,
+      order.delivery_area || customer.area,
+      order.delivery_city || customer.city,
+      order.delivery_pincode || customer.pincode
     ].filter(Boolean).join(" ");
 
     const searchable = [
@@ -632,10 +632,10 @@ function renderDeliveries() {
           : "Due after delivery";
 
     const address = [
-      customer.address_line,
-      customer.area,
-      customer.city,
-      customer.pincode
+      order.delivery_address_line || customer.address_line,
+      order.delivery_area || customer.area,
+      order.delivery_city || customer.city,
+      order.delivery_pincode || customer.pincode
     ].filter(Boolean).join(", ");
     const liveLocation = liveLocations[String(order.id)];
     const hasCoordinates = liveLocation &&
@@ -676,11 +676,11 @@ function renderDeliveries() {
         <h3>Customer Details</h3>
 
         <p><strong>Name:</strong>
-          ${esc(customer.full_name || "Customer")}
+          ${esc(order.delivery_full_name || customer.full_name || "Customer")}
         </p>
 
         <p><strong>Phone:</strong>
-          ${esc(customer.phone || "Not provided")}
+          ${esc(order.delivery_phone || customer.phone || "Not provided")}
         </p>
 
         <p><strong>Address:</strong>
