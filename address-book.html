@@ -76,6 +76,7 @@ $("addressForm").addEventListener("submit",async event=>{
   const button=$("saveButton");button.disabled=true;button.textContent="Saving…";
   try{
     const values=formData();
+    if(!addresses.length) values.is_default=true;
     if(!/^[0-9]{6}$/.test(values.pincode))throw new Error("Enter a valid 6-digit PIN Code.");
     if(values.is_default){const {error:clearError}=await db.from("delivery_addresses").update({is_default:false}).eq("user_id",user.id);if(clearError)throw clearError;}
     const payload={...values,user_id:user.id,updated_at:new Date().toISOString()};
@@ -83,7 +84,6 @@ $("addressForm").addEventListener("submit",async event=>{
     if(editingId) result=await db.from("delivery_addresses").update(payload).eq("id",editingId).eq("user_id",user.id);
     else result=await db.from("delivery_addresses").insert(payload);
     if(result.error)throw result.error;
-    if(!addresses.length && !values.is_default){const first=await db.from("delivery_addresses").update({is_default:true}).eq("user_id",user.id).order("created_at",{ascending:false}).limit(1);if(first.error)throw first.error;}
     message("Address saved successfully.","success");resetForm();await loadAddresses();
   }catch(error){message(error.message||"Could not save address.","error");}
   finally{button.disabled=false;button.textContent=editingId?"Update Address":"Save Address";}
