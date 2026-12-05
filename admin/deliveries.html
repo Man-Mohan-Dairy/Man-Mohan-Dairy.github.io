@@ -163,6 +163,8 @@ footer{text-align:center;padding:25px;color:#78847c;font-size:13px}
 <header>
   <h2>Man Mohan Dairy | Delivery Management</h2>
   <div>
+    <a href="delivery-boys.html">Delivery Boy Management</a>
+    &nbsp; | &nbsp;
     <a href="index.html">Admin Home</a>
     &nbsp; | &nbsp;
     <button type="button" id="logoutButton">Logout</button>
@@ -252,6 +254,7 @@ const STATUSES = [
 
 let orders = [];
 let deliveries = [];
+let staffMembers = [];
 let profiles = {};
 let liveLocations = {};
 
@@ -460,7 +463,7 @@ async function loadDeliveries() {
       const rows = await fetchAllRows(() =>
         db
           .from("deliveries")
-          .select("id,order_id,delivery_person,delivery_phone,delivery_status,delivery_note,assigned_at,out_for_delivery_at,delivered_at,updated_at")
+          .select("id,order_id,delivery_staff_id,delivery_person,delivery_phone,delivery_status,delivery_note,assigned_at,out_for_delivery_at,delivered_at,updated_at")
           .in("order_id", batch)
       );
 
@@ -468,6 +471,13 @@ async function loadDeliveries() {
     }
 
     deliveries = deliveryData;
+
+    const { data: staffData, error: staffError } = await db
+      .from("delivery_staff")
+      .select("id,full_name,phone,is_active")
+      .order("full_name");
+    if (staffError) throw staffError;
+    staffMembers = staffData || [];
 
     const { data: liveRows, error: liveError } = await db
       .from("customer_live_locations")
@@ -723,25 +733,22 @@ function renderDeliveries() {
           </div>
         ` : ""}
 
-        <label>Delivery Person Name</label>
-        <input
-          data-field="person"
-          type="text"
-          maxlength="100"
-          autocomplete="name"
-          value="${esc(delivery?.delivery_person || "")}"
-          placeholder="Enter delivery person's name"
-          ${deliveryLocked ? "disabled" : ""}>
-
-        <label>Delivery Phone</label>
-        <input
-          data-field="phone"
-          type="tel"
-          maxlength="20"
-          autocomplete="tel"
-          value="${esc(delivery?.delivery_phone || "")}"
-          placeholder="Enter delivery phone number"
-          ${deliveryLocked ? "disabled" : ""}>
+        <label>Assign Delivery Boy</label>
+        <select data-field="staff" ${deliveryLocked ? "disabled" : ""}>
+          <option value="">Select delivery boy</option>
+          ${staffMembers.map(member => {
+            const legacyMatch = !delivery?.delivery_staff_id &&
+              delivery?.delivery_phone === member.phone &&
+              delivery?.delivery_person === member.full_name;
+            const selected = delivery?.delivery_staff_id === member.id || legacyMatch;
+            return '<option value="' + esc(member.id) + '" ' +
+              (selected ? 'selected' : '') +
+              (!member.is_active && !selected ? ' disabled' : '') + '>' +
+              esc(member.full_name) + ' · ' + esc(member.phone) +
+              (member.is_active ? '' : ' (Inactive)') + '</option>';
+          }).join("")}
+        </select>
+        <p class="muted">Manage the team from <a href="delivery-boys.html" style="color:var(--green);font-weight:bold">Delivery Boy Management</a>.</p>
 
         <label>Delivery Status</label>
         <select data-field="status" ${deliveryLocked ? "disabled" : ""}>
@@ -811,8 +818,8 @@ async function saveDelivery(orderId) {
 
   if (!card) return;
 
-  const person = card.querySelector('[data-field="person"]').value.trim();
-  const phone = card.querySelector('[data-field="phone"]').value.trim();
+  const staffId = card.querySelector('[data-field="staff"]').value;
+  const selectedStaff = staffMembers.find(member => member.id === staffId);
   const status = card.querySelector('[data-field="status"]').value;
   const note = card.querySelector('[data-field="note"]').value.trim();
 
@@ -821,8 +828,13 @@ async function saveDelivery(orderId) {
     return;
   }
 
-  if (status !== "Not Assigned" && (!person || !phone)) {
-    showMessage("Enter delivery person's name and phone number.", "error");
+  const existingDelivery = getDelivery(order.id);
+  const keepingExistingInactiveStaff = selectedStaff &&
+    !selectedStaff.is_active &&
+    existingDelivery?.delivery_staff_id === selectedStaff.id;
+
+  if (status !== "Not Assigned" && (!selectedStaff || (!selectedStaff.is_active && !keepingExistingInactiveStaff))) {
+    showMessage("Select an active delivery boy from the team list.", "error");
     return;
   }
 
@@ -832,12 +844,7 @@ async function saveDelivery(orderId) {
     return;
   }
 
-  if (phone && !/^[0-9+\-\s()]{7,20}$/.test(phone)) {
-    showMessage("Enter a valid delivery phone number.", "error");
-    return;
-  }
-
-  savingOrders.add(key);
+   savingOrders.add(key);
 
   const saveButton = card.querySelector("[data-save-order]");
   saveButton.disabled = true;
@@ -854,8 +861,9 @@ async function saveDelivery(orderId) {
 
     const payload = {
       order_id: order.id,
-      delivery_person: person || null,
-      delivery_phone: phone || null,
+      delivery_staff_id: status === "Not Assigned" ? null : selectedStaff.id,
+      delivery_person: status === "Not Assigned" ? null : selectedStaff.full_name,
+      delivery_phone: status === "Not Assigned" ? null : selectedStaff.phone,
       delivery_status: status,
       delivery_note: note || null
     };
