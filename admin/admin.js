@@ -696,13 +696,17 @@ async function loadDashboard() {
       fetchAllRows("products", "*", "id", false),
       fetchAllRows("orders", "*", "created_at", false),
       fetchAllRows("customer_profiles", "*", "user_id", true),
-      fetchAllRows("order_items", "*", "id", true)
+      fetchAllRows("order_items", "*", "id", true),
+      fetchAllRows("referrals", "*", "created_at", false),
+      fetchAllRows("referral_codes", "*", "created_at", false),
+      fetchAllRows("referral_rewards", "*", "created_at", false)
     ]);
 
     products = results[0];
     orders = results[1];
     customers = results[2];
     orderItems = results[3];
+    renderAdminReferrals(results[4], results[5], results[6]);
 
     renderProducts();
     renderOrders();
@@ -724,6 +728,24 @@ async function loadDashboard() {
     console.error("Dashboard error:", error);
     showMessage("Dashboard error: " + error.message, true);
   }
+}
+
+function renderAdminReferrals(referrals, referralCodes, rewards) {
+  const rows = $("adminReferralRows");
+  if (!rows) return;
+  const codeByUser = new Map((referralCodes || []).map(item => [item.user_id, item.referral_code]));
+  const rewardByReferral = new Map((rewards || []).map(item => [String(item.referral_id), item.amount]));
+  const customerById = new Map((customers || []).map(item => [item.user_id, item.full_name || item.phone || item.user_id]));
+  const total = (rewards || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  $("adminReferralCount").textContent = String((referrals || []).length);
+  $("adminReferralSuccessCount").textContent = String((referrals || []).filter(item => item.status === "Rewarded").length);
+  $("adminReferralRewardTotal").textContent = "₹" + total.toFixed(2);
+  rows.innerHTML = referrals?.length ? referrals.map(item => {
+    const referrer = customerById.get(item.referrer_id) || item.referrer_id;
+    const invited = customerById.get(item.referred_user_id) || item.referred_user_id;
+    const reward = rewardByReferral.get(String(item.id));
+    return '<tr><td>#' + escapeHTML(item.id) + '</td><td>' + escapeHTML(referrer) + '</td><td>' + escapeHTML(invited) + '</td><td>' + escapeHTML(item.referral_code) + '</td><td>' + escapeHTML(item.status) + '</td><td>' + (reward ? '₹' + Number(reward).toFixed(2) : '—') + '</td><td>' + escapeHTML(formatDate(item.created_at)) + '</td></tr>';
+  }).join("") : '<tr><td colspan="7">No referrals yet.</td></tr>';
 }
 
 // ---------------- COD PAYMENT SUMMARY ----------------
