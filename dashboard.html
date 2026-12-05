@@ -1202,7 +1202,7 @@ el("markAllReadButton").addEventListener("click", async () => {
 async function loadOrders() {
   const { data, error } = await db
     .from("orders")
-    .select("id,total_amount,delivery_charge,status,created_at,delivery_instructions,payment_method,payment_status")
+    .select("id,total_amount,delivery_charge,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status")
     .eq("customer_id", currentUser.id)
     .order("created_at", { ascending: false });
 
@@ -1226,7 +1226,7 @@ async function loadOrders() {
     el("ordersList").innerHTML = currentOrders.map(order => `
       <tr>
         <td>#${escapeHTML(order.id)}</td>
-        <td>${formatDate(order.created_at)}</td>
+        <td>${formatDate(order.created_at)}<small class="muted" style="display:block;margin-top:5px">Delivery: ${order.scheduled_for ? escapeHTML(formatDate(order.scheduled_for)) : "Not scheduled"}${order.delivery_slot ? " · " + escapeHTML(order.delivery_slot) : ""}</small></td>
         <td><div>${money(order.total_amount)}</div><small class="muted">Delivery: ${Number(order.delivery_charge || 0) === 0 ? "FREE" : money(order.delivery_charge)}</small></td>
         <td><span class="status">${escapeHTML(order.status || "Pending")}</span></td>
         <td>${escapeHTML(String(order.payment_method || "COD").toUpperCase() === "COD" ? "Cash on Delivery" : (order.payment_method || "Other"))}</td>
