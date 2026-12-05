@@ -536,6 +536,43 @@ async function startCheckout() {
     return;
   }
 
+  // Check the admin-configured service areas before opening checkout.
+  const { data: deliveryAreas, error: deliveryAreasError } = await db
+    .from("delivery_areas")
+    .select("area_name,city,pincodes,delivery_slots,is_active");
+
+  if (deliveryAreasError) {
+    alert("Could not verify delivery availability. Please try again.");
+    return;
+  }
+
+  const cityAreas = (deliveryAreas || []).filter(area =>
+    String(area.city || "").trim().toLowerCase() ===
+    String(profile.city || "").trim().toLowerCase()
+  );
+
+  let matchedDeliveryArea = null;
+
+  if (cityAreas.length) {
+    matchedDeliveryArea = cityAreas.find(area => {
+      if (!area.is_active) return false;
+      const areaMatches =
+        String(area.area_name || "").trim().toLowerCase() ===
+        String(profile.area || "").trim().toLowerCase();
+      const pinMatches = (area.pincodes || []).some(pin =>
+        String(pin).trim() === String(profile.pincode || "").trim()
+      );
+      return areaMatches || pinMatches;
+    });
+
+    if (!matchedDeliveryArea) {
+      alert(
+        "Sorry, delivery is not currently available in your area. Please contact Man Mohan Dairy."
+      );
+      return;
+    }
+  }
+
   const subtotal = getCartTotal(entries);
   const deliveryCharge = 0;
   const total = subtotal + deliveryCharge;
@@ -590,7 +627,10 @@ async function startCheckout() {
 
     <div class="checkout-section">
       <h3>Delivery Address</h3>
-      <p><strong>Delivery is available only within Lakhimpur Kheri city, across its areas · Free delivery.</strong></p>
+      <p><strong>Delivery is available in active service areas of Lakhimpur Kheri · Free delivery.</strong></p>
+      ${matchedDeliveryArea && (matchedDeliveryArea.delivery_slots || []).length ? `
+        <p><strong>Available Delivery Slots:</strong> ${(matchedDeliveryArea.delivery_slots || []).map(escapeHTML).join(", ")}</p>
+      ` : ""}
 
       <p>
         <strong>${escapeHTML(profile.full_name)}</strong><br>
