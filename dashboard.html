@@ -465,7 +465,6 @@ footer{color:#849087!important}
   <h1>Man Mohan Dairy</h1>
   <div class="header-actions">
     <a id="backDashboardMenu" href="dashboard.html" style="display:none;align-items:center;justify-content:center;margin:0;padding:13px 18px;min-height:48px;border:1px solid #e7dcae;border-radius:10px;background:#f2e6b7;color:#174b35 !important;text-decoration:none;font-weight:700;box-shadow:0 2px 8px #00000018">← Dashboard Menu</a>
-    <a id="referEarnHeaderLink" href="dashboard.html?section=referEarnSection" style="display:inline-flex;align-items:center;justify-content:center;margin:0;padding:11px 15px;min-height:42px;border:1px solid #ffffff55;border-radius:10px;background:#f2e6b7;color:#174b35;text-decoration:none;font-weight:700">🎁 Refer &amp; Earn</a>
     <button type="button" class="secondary" onclick="logout()" style="margin:0">Logout</button>
   </div>
 </header>
@@ -485,30 +484,15 @@ footer{color:#849087!important}
     <button class="shortcut-card" type="button" data-dashboard-panel="historySection"><span class="shortcut-icon">▧</span><span><strong>Order History & Invoice</strong><small>Past orders & receipts</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="trackingSection"><span class="shortcut-icon">⌖</span><span><strong>Live Order Tracking</strong><small>Delivery progress updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="subscriptionsSection"><span class="shortcut-icon">◷</span><span><strong>Subscriptions</strong><small>Manage daily deliveries</small></span><span class="shortcut-arrow">›</span></button>
-    <button class="shortcut-card" type="button" data-dashboard-panel="referEarnSection"><span class="shortcut-icon">🎁</span><span><strong>Refer &amp; Earn</strong><small>Invite friends · Earn ₹20</small></span><span class="shortcut-arrow">›</span></button>
+    <button class="shortcut-card rewards-coming-soon" type="button" disabled aria-label="Refer &amp; Earn — Coming Soon"><span class="shortcut-icon">🎁</span><span><strong>Refer &amp; Earn</strong><small>Coming Soon</small></span><span class="shortcut-arrow">🔒</span></button>
     <button class="shortcut-card rewards-coming-soon" type="button" disabled aria-label="Rewards Wallet — Coming Soon"><span class="shortcut-icon">★</span><span><strong>Rewards Wallet</strong><small>Coming Soon</small></span><span class="shortcut-arrow">🔒</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="notificationsSection" id="notificationBell"><span class="shortcut-icon">♢</span><span><strong>Notifications</strong><small><span id="headerUnreadCount">0</span> unread updates</small></span><span class="shortcut-arrow">›</span></button>
     <button class="shortcut-card" type="button" data-dashboard-panel="supportSection"><span class="shortcut-icon">✉</span><span><strong>Customer Support</strong><small>Help with orders & delivery</small></span><span class="shortcut-arrow">›</span></button>
   </nav>
 
   <section class="card dashboard-section" id="referEarnSection" hidden>
-    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY</span><h2>Refer &amp; Earn</h2><p>Invite friends and earn ₹20</p></div>
-    <p class="muted">Share your personal referral link. You earn ₹20 only after your invited customer's first order is successfully delivered. The invited customer receives no discount.</p>
-    <div class="profile-detail"><span>Your Referral Code</span><strong id="myReferralCode">Loading…</strong></div>
-    <div class="profile-detail" style="margin-top:12px"><span>Your Invite Link</span><p id="myReferralLink" style="overflow-wrap:anywhere">Preparing your link…</p></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
-      <button type="button" class="primary" id="copyReferralLinkButton">Copy Invite Link</button>
-      <button type="button" class="secondary" id="shareReferralLinkButton">Share Invite Link</button>
-    </div>
-    <p id="referEarnMessage" class="muted" role="status" aria-live="polite">Loading your referral details…</p>
-    <div class="profile-details-grid">
-      <div class="profile-detail"><span>Friends Invited</span><strong id="referralInvitedCount">—</strong></div>
-      <div class="profile-detail"><span>Successful Referrals</span><strong id="referralSuccessfulCount">—</strong></div>
-      <div class="profile-detail"><span>Referral Rewards Earned</span><strong id="referralRewardTotal">₹0</strong></div>
-    </div>
-    <div class="section-heading" style="margin-top:24px"><h3>Referral History</h3></div>
-    <div id="referralHistory"><p class="muted">Loading referral history…</p></div>
-    <p class="muted">Referral rewards are recorded separately from the temporarily unavailable Rewards Wallet and cannot currently be redeemed on the website.</p>
+    <div class="section-heading"><span class="section-kicker">MAN MOHAN DAIRY</span><h2>Refer &amp; Earn</h2><p>Coming Soon</p></div>
+    <p class="muted">Refer &amp; Earn is temporarily disabled. We will make it available in a future update.</p>
   </section>
 
   <section class="card dashboard-section rewards-coming-soon-panel" id="rewardsComingSoonSection" hidden>
@@ -2298,7 +2282,6 @@ async function initDashboard() {
     loadNotifications(),
     loadOrders(),
     loadRewardWallet(),
-    loadReferEarn(),
     syncPushSettings()
   ]);
 
