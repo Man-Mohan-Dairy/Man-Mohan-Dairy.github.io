@@ -122,6 +122,7 @@ form.addEventListener("submit", async event => {
       });
       if (error) throw error;
       if (data.session) {
+        await logCustomerActivity(data.session.user.id, "account_created");
         showMessage("Account created successfully!", true);
         await showAccount(data.session.user);
       } else {
@@ -130,6 +131,7 @@ form.addEventListener("submit", async event => {
     } else {
       const { data, error } = await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      await logCustomerActivity(data.user.id, "login");
       await showAccount(data.user);
     }
   } catch (error) {
@@ -139,6 +141,17 @@ form.addEventListener("submit", async event => {
     button.textContent = isSignup ? "Create Account" : "Login";
   }
 });
+
+async function logCustomerActivity(userId, eventType) {
+  try {
+    await db.from("customer_activity_logs").insert({
+      user_id: userId,
+      event_type: eventType
+    });
+  } catch (error) {
+    console.warn("Customer activity log could not be saved.");
+  }
+}
 
 async function showAccount(user) {
   window.location.replace("index.html");
