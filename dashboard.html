@@ -1207,7 +1207,7 @@ el("markAllReadButton").addEventListener("click", async () => {
 async function loadOrders() {
   const { data, error } = await db
     .from("orders")
-    .select("id,total_amount,delivery_charge,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status")
+    .select("id,total_amount,delivery_charge,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status,delivery_full_name,delivery_phone,delivery_address_line,delivery_area,delivery_city,delivery_pincode")
     .eq("customer_id", currentUser.id)
     .order("created_at", { ascending: false });
 
@@ -1840,10 +1840,10 @@ function viewOrderDetails(orderId) {
   }).join("");
 
   const address = [
-    currentProfile.address_line,
-    currentProfile.area,
-    currentProfile.city,
-    currentProfile.pincode
+    order.delivery_address_line || currentProfile.address_line,
+    order.delivery_area || currentProfile.area,
+    order.delivery_city || currentProfile.city,
+    order.delivery_pincode || currentProfile.pincode
   ].filter(Boolean).join(", ");
 
   el("orderDetailContent").innerHTML = `
@@ -1894,8 +1894,8 @@ function viewOrderDetails(orderId) {
 
     <h3>Customer</h3>
     <div class="tracking-update">
-      <p><b>Name:</b> ${escapeHTML(currentProfile.full_name || "Not provided")}</p>
-      <p><b>Phone:</b> ${escapeHTML(currentProfile.phone || "Not provided")}</p>
+      <p><b>Name:</b> ${escapeHTML(order.delivery_full_name || currentProfile.full_name || "Not provided")}</p>
+      <p><b>Phone:</b> ${escapeHTML(order.delivery_phone || currentProfile.phone || "Not provided")}</p>
       <p><b>Email:</b> ${escapeHTML(currentUser.email || "Not provided")}</p>
       <p><b>Address:</b> ${escapeHTML(address || "Not provided")}</p>
     </div>
