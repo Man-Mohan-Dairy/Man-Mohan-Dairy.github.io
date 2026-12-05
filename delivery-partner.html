@@ -32,8 +32,8 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function show(text,type=""){const m=$("message");m.textContent=text;m.className="msg"+(type?" "+type:"");m.classList.remove("hidden");}
 function hideMessage(){$("message").classList.add("hidden");}
 function phoneLoginEmail(v){let digits=String(v||"").replace(/\D/g,"");if(digits.length===10)digits="91"+digits;return "staff-"+digits+"@delivery-login.manmohandairy.in";}
-function address(c){return [c?.address_line,c?.area,c?.city,c?.pincode].filter(Boolean).join(", ");}
-function mapsUrl(order){if(order?.customer_latitude&&order?.customer_longitude)return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(order.customer_latitude+","+order.customer_longitude);const a=address(order?.customer);return a?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a):"";}
+function address(order){const c=order?.customer||{};return [order?.delivery_address_line||c.address_line,order?.delivery_area||c.area,order?.delivery_city||c.city,order?.delivery_pincode||c.pincode].filter(Boolean).join(", ");}
+function mapsUrl(order){if(order?.customer_latitude&&order?.customer_longitude)return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(order.customer_latitude+","+order.customer_longitude);const a=address(order);return a?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a):"";}
 async function load(){
   const {data,error}=await db.functions.invoke("delivery-partner",{body:{action:"list_assigned"}});
   if(error)throw error;if(data?.error)throw new Error(data.error);
@@ -43,7 +43,7 @@ async function load(){
 function render(){
  if(!records.length){$("orders").innerHTML='<div class="card empty">No orders are assigned to you right now.</div>';return;}
  $("orders").innerHTML=records.map(d=>{
-  const o=d.order||{},c=o.customer||{},items=o.items||[],status=d.delivery_status||"Assigned",addr=address(c),map=mapsUrl(o);
+  const o=d.order||{},c=o.customer||{},items=o.items||[],status=d.delivery_status||"Assigned",addr=address(o),map=mapsUrl(o);
   const buttons=status==="Assigned"?'<button data-status="Picked Up">Accept & Pick Up</button>':status==="Picked Up"?'<button data-status="Out for Delivery">Out for Delivery</button>':status==="Out for Delivery"?'<button data-status="Delivered">Mark Delivered</button><button class="danger" data-status="Delivery Failed">Delivery Failed</button>':'';
   return '<article class="order" data-order="'+esc(d.order_id)+'"><div class="row"><div><h3>Order #'+esc(d.order_id)+'</h3><span class="pill">'+esc(status)+'</span></div><div><b>₹'+Number(o.total_amount||0).toFixed(2)+'</b><p class="muted">'+esc(o.created_at?new Date(o.created_at).toLocaleString("en-IN"):"")+'</p></div></div><hr><p><b>Customer:</b> '+esc(c.full_name||"Customer")+'</p><p><b>Mobile:</b> '+esc(c.phone||"Not provided")+(c.phone?' · <a class="link" href="tel:'+esc(c.phone)+'">Call Customer</a>':'')+'</p><p><b>Address:</b> '+esc(addr||"Not provided")+'</p><p><b>Scheduled Delivery:</b> '+esc(o.scheduled_for?new Date(o.scheduled_for+"T00:00:00").toLocaleDateString("en-IN"):"Not scheduled")+' · '+esc(o.delivery_slot||"—")+'</p>'+(map?'<p><a class="link" target="_blank" rel="noopener noreferrer" href="'+esc(map)+'">Navigate with Google Maps ↗</a></p>':'')+'<div class="items"><b>Order Items</b>'+items.map(i=>'<p>'+esc(i.product_name)+' · '+esc(i.quantity)+' '+esc(i.unit)+' — ₹'+Number(i.line_total||0).toFixed(2)+'</p>').join("")+'</div><p><b>Payment:</b> '+esc(o.payment_method||"—")+' · '+esc(o.payment_status||"pending")+'</p><p><b>Instructions:</b> '+esc(o.delivery_instructions||"None")+'</p>'+(d.delivery_note?'<p><b>Last note:</b> '+esc(d.delivery_note)+'</p>':'')+(buttons?'<div class="actions">'+buttons+'</div>':'<p class="muted">This delivery is currently '+esc(status)+'. Contact admin if it needs to be reopened.</p>')+'</article>';
  }).join("");
