@@ -698,7 +698,7 @@ async function loadDashboard() {
       fetchAllRows("customer_profiles", "*", "user_id", true),
       fetchAllRows("order_items", "*", "id", true),
       fetchAllRows("referrals", "*", "created_at", false),
-      fetchAllRows("referral_codes", "*", "created_at", false),
+      fetchAllRows("referral_codes", "*", "referral_code", true),
       fetchAllRows("referral_rewards", "*", "created_at", false)
     ]);
 
