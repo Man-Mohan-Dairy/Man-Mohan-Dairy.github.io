@@ -46,6 +46,17 @@ function isLakhimpurDeliveryCity(city) {
   return normalized === "lakhimpur" || normalized === "lakhimpurkheri";
 }
 
+function findDeliveryAreaForAddress(address, areas) {
+  const cityAreas = (areas || []).filter(area => String(area.city || "").trim().toLowerCase() === String(address.city || "").trim().toLowerCase());
+  if (!cityAreas.length) return null;
+  return cityAreas.find(area => {
+    if (!area.is_active) return false;
+    const areaMatches = String(area.area_name || "").trim().toLowerCase() === String(address.area || "").trim().toLowerCase();
+    const pinMatches = (area.pincodes || []).some(pin => String(pin).trim() === String(address.pincode || "").trim());
+    return areaMatches || pinMatches;
+  }) || false;
+}
+
 function getCategory(name) {
   const n = String(name || "").toLowerCase();
 
@@ -536,7 +547,19 @@ async function startCheckout() {
     return;
   }
 
-  // Check the admin-configured service areas before opening checkout.
+  const { data: savedAddresses, error: savedAddressesError } = await db
+    .from("delivery_addresses")
+    .select("id,label,full_name,phone,address_line,area,city,pincode,is_default")
+    .order("is_default", { ascending: false })
+    .order("created_at", { ascending: true });
+
+  if (savedAddressesError || !savedAddresses || !savedAddresses.length) {
+    alert("Please add a delivery address in My Dashboard → Saved Addresses before placing an order.");
+    return;
+  }
+
+  const defaultAddress = savedAddresses.find(address => address.is_default) || savedAddresses[0];
+
   const { data: deliveryAreas, error: deliveryAreasError } = await db
     .from("delivery_areas")
     .select("area_name,city,pincodes,delivery_slots,is_active");
@@ -546,31 +569,13 @@ async function startCheckout() {
     return;
   }
 
-  const cityAreas = (deliveryAreas || []).filter(area =>
-    String(area.city || "").trim().toLowerCase() ===
-    String(profile.city || "").trim().toLowerCase()
+  const matchedDeliveryArea = findDeliveryAreaForAddress(defaultAddress, deliveryAreas);
+  const hasConfiguredAreas = (deliveryAreas || []).some(area =>
+    String(area.city || "").trim().toLowerCase() === String(defaultAddress.city || "").trim().toLowerCase()
   );
-
-  let matchedDeliveryArea = null;
-
-  if (cityAreas.length) {
-    matchedDeliveryArea = cityAreas.find(area => {
-      if (!area.is_active) return false;
-      const areaMatches =
-        String(area.area_name || "").trim().toLowerCase() ===
-        String(profile.area || "").trim().toLowerCase();
-      const pinMatches = (area.pincodes || []).some(pin =>
-        String(pin).trim() === String(profile.pincode || "").trim()
-      );
-      return areaMatches || pinMatches;
-    });
-
-    if (!matchedDeliveryArea) {
-      alert(
-        "Sorry, delivery is not currently available in your area. Please contact Man Mohan Dairy."
-      );
-      return;
-    }
+  if (hasConfiguredAreas && !matchedDeliveryArea) {
+    alert("Sorry, delivery is not currently available at your selected address.");
+    return;
   }
 
   const subtotal = getCartTotal(entries);
@@ -628,23 +633,18 @@ async function startCheckout() {
     <div class="checkout-section">
       <h3>Delivery Address</h3>
       <p><strong>Delivery is available in active service areas of Lakhimpur Kheri · Free delivery.</strong></p>
-      ${matchedDeliveryArea && (matchedDeliveryArea.delivery_slots || []).length ? `
-        <p><strong>Available Delivery Slots:</strong> ${(matchedDeliveryArea.delivery_slots || []).map(escapeHTML).join(", ")}</p>
-      ` : ""}
-
-      <p>
-        <strong>${escapeHTML(profile.full_name)}</strong><br>
-        ${escapeHTML(profile.phone)}<br>
-        ${escapeHTML(profile.address_line)}<br>
-        ${escapeHTML(profile.area)}, ${escapeHTML(profile.city)}<br>
-        PIN: ${escapeHTML(profile.pincode)}
+      <label for="checkoutDeliveryAddress" style="display:block;margin:10px 0 6px;font-weight:600;">Choose a saved address</label>
+      <select id="checkoutDeliveryAddress" required style="width:100%;padding:12px;border:1px solid #dce5de;border-radius:8px;font:inherit;">
+        \${savedAddresses.map(address => '<option value="' + escapeHTML(address.id) + '"' + (address.id === defaultAddress.id ? ' selected' : '') + '>' + escapeHTML(address.label) + ' · ' + escapeHTML(address.area) + '</option>').join("")}
+      </select>
+      <p id="checkoutAddressDetails" style="margin-top:12px;">
+        <strong>\${escapeHTML(defaultAddress.full_name)}</strong><br>
+        \${escapeHTML(defaultAddress.phone)}<br>
+        \${escapeHTML(defaultAddress.address_line)}<br>
+        \${escapeHTML(defaultAddress.area)}, \${escapeHTML(defaultAddress.city)}<br>
+        PIN: \${escapeHTML(defaultAddress.pincode)}
       </p>
-
-      <p>
-        <a href="dashboard.html">
-          Edit address in My Account
-        </a>
-      </p>
+      <p><a href="address-book.html">Manage saved addresses</a></p>
     </div>
 
     <div class="checkout-section">
@@ -722,6 +722,20 @@ async function startCheckout() {
   `;
 
   openModal();
+
+  const addressSelect = document.getElementById("checkoutDeliveryAddress");
+  if (addressSelect) {
+    addressSelect.addEventListener("change", () => {
+      const chosen = savedAddresses.find(address => address.id === addressSelect.value);
+      if (!chosen) return;
+      const detail = document.getElementById("checkoutAddressDetails");
+      if (detail) detail.innerHTML = '<strong>' + escapeHTML(chosen.full_name) + '</strong><br>' + escapeHTML(chosen.phone) + '<br>' + escapeHTML(chosen.address_line) + '<br>' + escapeHTML(chosen.area) + ', ' + escapeHTML(chosen.city) + '<br>PIN: ' + escapeHTML(chosen.pincode);
+      const area = findDeliveryAreaForAddress(chosen, deliveryAreas);
+      const slots = area && (area.delivery_slots || []).length ? area.delivery_slots : ["Morning", "Evening"];
+      const slotSelect = document.getElementById("deliveryTimeSlot");
+      if (slotSelect) slotSelect.innerHTML = slots.map(slot => '<option value="' + escapeHTML(slot) + '">' + escapeHTML(slot) + '</option>').join("");
+    });
+  }
 }
 
 // ---------------- SECURE ONLINE PAYMENT ----------------
@@ -875,15 +889,19 @@ async function placeOrder(button) {
       throw new Error("Please select a delivery date and time slot.");
     }
 
+    const selectedAddressId = document.getElementById("checkoutDeliveryAddress")?.value;
+    if (!selectedAddressId) throw new Error("Please select a saved delivery address.");
+
     const { data, error } = await db.rpc(
-      "create_customer_scheduled_order",
+      "create_customer_scheduled_order_for_address",
       {
         p_items: items,
         p_delivery_instructions: instructions,
         p_customer_latitude: selectedDeliveryLocation?.latitude ?? null,
         p_customer_longitude: selectedDeliveryLocation?.longitude ?? null,
         p_scheduled_for: scheduledDate,
-        p_delivery_slot: deliverySlot
+        p_delivery_slot: deliverySlot,
+        p_delivery_address_id: selectedAddressId
       }
     );
 
