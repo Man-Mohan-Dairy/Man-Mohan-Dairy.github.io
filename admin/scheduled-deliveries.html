@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#174b35">
+<title>Scheduled Deliveries | Man Mohan Dairy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f4;color:#26382d;font-family:Arial,sans-serif}header{background:#174b35;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header h1{font-size:20px;margin:0}header a{color:white;text-decoration:none;margin-right:14px;font-size:14px}main{max-width:1200px;margin:24px auto;padding:0 15px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}.stat,.panel{background:white;border:1px solid #e0e8e1;border-radius:12px;padding:18px}.stat small{display:block;color:#738077}.stat strong{display:block;font-size:25px;color:#174b35;margin-top:8px}.panel{margin-bottom:18px}.panel h2{font-size:18px;color:#174b35;margin:0 0 14px}.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;min-width:190px}label{font-size:13px;font-weight:bold}input{padding:11px;border:1px solid #cfdad1;border-radius:8px;font:inherit}button{padding:11px 15px;border:0;border-radius:8px;background:#174b35;color:#fff;font-weight:bold;cursor:pointer}.muted{color:#758178;font-size:12px}.message{font-size:14px;margin-top:12px}.error{color:#b42318}.success{color:#177443}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e6ece7;font-size:13px;vertical-align:top}th{background:#f3f7f4;color:#174b35}.pill{display:inline-block;background:#edf3ee;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:bold}.empty{text-align:center;color:#7b877e;padding:25px}.items{margin:0;padding-left:17px}.items li{margin:4px 0}@media(max-width:600px){.panel,.stat{padding:14px}header{padding:15px}.stat strong{font-size:22px}}
+</style>
+</head>
+<body>
+<header><h1>Man Mohan Dairy · Scheduled Deliveries</h1><div><a href="index.html">Admin Home</a><a href="orders.html">All Orders</a><button id="logout">Logout</button></div></header>
+<main>
+<section class="panel"><h2>Daily Delivery Schedule</h2><div class="filters"><div class="field"><label for="deliveryDate">Delivery Date</label><input id="deliveryDate" type="date"></div><button id="load" type="button">View Schedule</button><button id="today" type="button">Today</button></div><p id="message" class="message" role="status"></p></section>
+<section class="stats">
+ <div class="stat"><small>Scheduled Orders</small><strong id="count">—</strong></div>
+ <div class="stat"><small>Pending / Confirmed</small><strong id="open">—</strong></div>
+ <div class="stat"><small>Fresh Milk Demand</small><strong id="milk">—</strong></div>
+ <div class="stat"><small>Other Product Units</small><strong id="other">—</strong></div>
+</section>
+<section class="panel"><h2 id="heading">Orders for selected date</h2><div class="table-wrap"><table><thead><tr><th>Order</th><th>Delivery Slot</th><th>Customer & Address</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Choose a date to load deliveries.</td></tr></tbody></table></div></section>
+<p class="muted">Fresh Milk demand is estimated from order items whose product name is “Fresh Milk” and whose unit is expressed in ml or litres. Other products are shown as total item units.</p>
+</main>
+<script>
+const SUPABASE_URL="https://cscjphfjksvskdvcwrmk.supabase.co";
+const SUPABASE_KEY="sb_publishable_sEY2QAom4NSLIFuZo6Z78g_2WOgNhXP";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function localDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+function msg(t,c=""){ $("message").textContent=t;$("message").className="message "+c;}
+function money(v){return "₹"+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});}
+function litres(item){if(String(item.product_name||"").trim().toLowerCase()!=="fresh milk")return 0;const unit=String(item.unit||"").toLowerCase().replace(/\s+/g,"");const m=unit.match(/^([0-9]+(?:\.[0-9]+)?)(.*)$/);if(!m)return 0;const n=Number(m[1])*Number(item.quantity||0);if(["ml","millilitre","milliliter","millilitres","milliliters"].includes(m[2]))return n/1000;if(["l","litre","liter","litres","liters"].includes(m[2]))return n;return 0;}
+async function checkAdmin(){const {data:{session},error}=await db.auth.getSession();if(error||!session){location.href="index.html";return false;}const {data,error:e}=await db.from("admin_users").select("user_id").eq("user_id",session.user.id).maybeSingle();if(e||!data){await db.auth.signOut();alert("Administrator access required.");location.href="index.html";return false;}return true;}
+async function load(){const date=$("deliveryDate").value;if(!date){msg("Please select a delivery date.","error");return;}msg("Loading scheduled orders…");$("rows").innerHTML='<tr><td colspan="6" class="empty">Loading…</td></tr>';$("heading").textContent="Orders for "+new Date(date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
+try{const {data:orders,error}=await db.from("orders").select("id,customer_id,total_amount,status,scheduled_for,delivery_slot,created_at").eq("scheduled_for",date).order("created_at",{ascending:true}).limit(1000);if(error)throw error;const list=orders||[];const ids=list.map(o=>o.id);let itemRows=[];if(ids.length){const {data,error:itemError}=await db.from("order_items").select("id,order_id,product_name,unit,quantity,line_total").in("order_id",ids);if(itemError)throw itemError;itemRows=item||[];}const customers={};const userIds=[...new Set(list.map(o=>o.customer_id).filter(Boolean))];if(userIds.length){const {data,error:customerError}=await db.from("customer_profiles").select("user_id,full_name,phone,address_line,area,city,pincode").in("user_id",userIds);if(customerError)throw customerError;(data||[]).forEach(c=>customers[c.user_id]=c);}
+const byOrder={};itemRows.forEach(i=>(byOrder[i.order_id]??=[]).push(i));let milk=0,other=0;itemRows.forEach(i=>{const l=litres(i);if(l>0)milk+=l;else other+=Number(i.quantity||0);});
+$("count").textContent=list.length;$("open").textContent=list.filter(o=>["Pending","Confirmed"].includes(o.status)).length;$("milk").textContent=milk.toLocaleString("en-IN",{maximumFractionDigits:3})+" L";$("other").textContent=other.toLocaleString("en-IN");
+if(!list.length){$("rows").innerHTML='<tr><td colspan="6" class="empty">No scheduled orders for this date.</td></tr>';}else{$("rows").innerHTML=list.map(o=>{const c=customers[o.customer_id]||{};const items=byOrder[o.id]||[];const address=[c.address_line,c.area,c.city,c.pincode].filter(Boolean).join(", ");return '<tr><td><strong>#'+esc(o.id)+'</strong><div class="muted">'+esc(new Date(o.created_at).toLocaleString("en-IN"))+'</div></td><td><span class="pill">'+esc(o.delivery_slot||"Not selected")+'</span></td><td><strong>'+esc(c.full_name||"Customer")+'</strong><div>'+esc(c.phone||"")+'</div><div class="muted">'+esc(address)+'</div></td><td>'+(items.length?'<ul class="items">'+items.map(i=>'<li>'+esc(i.product_name)+' × '+esc(i.quantity)+' '+esc(i.unit)+'</li>').join("")+'</ul>':'—')+'</td><td><strong>'+money(o.total_amount)+'</strong></td><td><span class="pill">'+esc(o.status)+'</span></td></tr>';}).join("");}
+msg("Schedule loaded successfully.","success");
+}catch(e){$("rows").innerHTML='<tr><td colspan="6" class="empty">Could not load schedule.</td></tr>';msg(e.message||"Unable to load scheduled orders.","error");}}
+$("load").onclick=load;$("today").onclick=()=>{$("deliveryDate").value=localDate();load();};$("logout").onclick=async()=>{await db.auth.signOut();location.href="index.html";};
+(async()=>{if(await checkAdmin()){$("deliveryDate").value=localDate();await load();}})();
+</script>
+</body></html>
