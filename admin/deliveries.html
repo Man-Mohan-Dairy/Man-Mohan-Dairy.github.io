@@ -211,6 +211,7 @@ footer{text-align:center;padding:25px;color:#78847c;font-size:13px}
         id="searchOrders"
         placeholder="Search order ID, customer, phone or address..."
         aria-label="Search deliveries">
+      <input type="date" id="scheduledDateFilter" aria-label="Filter by scheduled delivery date" title="Scheduled delivery date" style="flex:1;min-width:180px">
       <select id="statusFilter" aria-label="Filter by delivery status" style="flex:1;min-width:180px">
         <option value="">All Delivery Statuses</option>
         <option value="Not Assigned">Not Assigned</option>
@@ -447,7 +448,7 @@ async function loadDeliveries() {
     const orderData = await fetchAllRows(() =>
       db
         .from("orders")
-        .select("id,customer_id,total_amount,status,created_at,delivery_instructions,payment_method,payment_status")
+        .select("id,customer_id,total_amount,status,created_at,scheduled_for,delivery_slot,delivery_instructions,payment_method,payment_status")
         .order("created_at", { ascending:false })
         .order("id", { ascending:false })
     );
@@ -591,12 +592,16 @@ function renderDeliveries() {
       address,
       delivery?.delivery_person,
       delivery?.delivery_phone,
-      delivery?.delivery_status
+      delivery?.delivery_status,
+      order.scheduled_for,
+      order.delivery_slot
     ].join(" ").toLowerCase();
 
     const statusFilter = $("statusFilter").value;
     const statusMatches = !statusFilter || getStatus(order.id) === statusFilter;
-    return searchable.includes(search) && statusMatches;
+    const scheduledDateFilter = $("scheduledDateFilter").value;
+    const dateMatches = !scheduledDateFilter || order.scheduled_for === scheduledDateFilter;
+    return searchable.includes(search) && statusMatches && dateMatches;
   });
 
   if (!filtered.length) {
@@ -657,6 +662,7 @@ function renderDeliveries() {
           <div>
             <h3>Order #${esc(order.id)}</h3>
             <p class="muted">${esc(formatDate(order.created_at))}</p>
+            <p class="muted"><strong>Scheduled:</strong> ${esc(order.scheduled_for || "Not scheduled")} · ${esc(order.delivery_slot || "—")}</p>
           </div>
 
           <div>
@@ -929,6 +935,7 @@ function scheduleRefresh() {
 
 $("searchOrders").addEventListener("input", renderDeliveries);
 $("statusFilter").addEventListener("change", renderDeliveries);
+$("scheduledDateFilter").addEventListener("change", renderDeliveries);
 
 function csvSafe(value) {
   let text = String(value ?? "");
@@ -952,8 +959,10 @@ function exportDeliveriesCSV() {
       delivery?.delivery_person, delivery?.delivery_phone, delivery?.delivery_status
     ].join(" ").toLowerCase();
 
+    const scheduledDateFilter = $("scheduledDateFilter").value;
     return searchable.includes(search) &&
-      (!selectedStatus || getStatus(order.id) === selectedStatus);
+      (!selectedStatus || getStatus(order.id) === selectedStatus) &&
+      (!scheduledDateFilter || order.scheduled_for === scheduledDateFilter);
   });
 
   if (!rows.length) {
@@ -962,7 +971,7 @@ function exportDeliveriesCSV() {
   }
 
   const headers = [
-    "Order ID","Order Date","Customer Name","Customer Phone","Delivery Address",
+    "Order ID","Order Date","Scheduled Delivery Date","Delivery Slot","Customer Name","Customer Phone","Delivery Address",
     "Order Status","Delivery Status","Delivery Person","Delivery Phone",
     "Order Amount","Payment Method","Payment Status","Delivery Note",
     "Assigned At","Out For Delivery At","Delivered At","Last Updated"
@@ -980,6 +989,8 @@ function exportDeliveriesCSV() {
     lines.push([
       order.id,
       order.created_at ? new Date(order.created_at).toLocaleString("en-IN") : "",
+      order.scheduled_for || "",
+      order.delivery_slot || "",
       customer.full_name || "",
       customer.phone || "",
       address,
