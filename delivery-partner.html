@@ -31,9 +31,9 @@ const $=id=>document.getElementById(id);let records=[];
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function show(text,type=""){const m=$("message");m.textContent=text;m.className="msg"+(type?" "+type:"");m.classList.remove("hidden");}
 function hideMessage(){$("message").classList.add("hidden");}
-function phoneLoginEmail(v){const digits=String(v||"").replace(/\D/g,"");return "staff-"+digits+"@delivery-login.manmohandairy.in";}
+function phoneLoginEmail(v){let digits=String(v||"").replace(/\D/g,"");if(digits.length===10)digits="91"+digits;return "staff-"+digits+"@delivery-login.manmohandairy.in";}
 function address(c){return [c?.address_line,c?.area,c?.city,c?.pincode].filter(Boolean).join(", ");}
-function mapsUrl(order){if(order?.customer?.customer_latitude&&order?.customer?.customer_longitude)return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(order.customer.customer_latitude+","+order.customer.customer_longitude);const a=address(order?.customer);return a?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a):"";}
+function mapsUrl(order){if(order?.customer_latitude&&order?.customer_longitude)return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(order.customer_latitude+","+order.customer_longitude);const a=address(order?.customer);return a?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a):"";}
 async function load(){
   const {data,error}=await db.functions.invoke("delivery-partner",{body:{action:"list_assigned"}});
   if(error)throw error;if(data?.error)throw new Error(data.error);
